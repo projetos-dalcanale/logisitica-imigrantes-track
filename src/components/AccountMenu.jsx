@@ -22,7 +22,7 @@ function Item({ icon: Icon, children, onClick, danger }) {
     <button
       type="button"
       onClick={onClick}
-      className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors hover:bg-blue-500 hover:text-white ${danger ? 'text-red-500' : 'text-ink'}`}
+      className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors hover:bg-slate-500/12 ${danger ? 'text-red-500' : 'text-ink'}`}
     >
       <Icon className="size-4 opacity-80" strokeWidth={1.9} />
       {children}

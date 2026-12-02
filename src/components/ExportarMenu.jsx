@@ -10,7 +10,7 @@ function Item({ icon: Icon, titulo, descricao, onClick }) {
       onClick={onClick}
       className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-navy-700/60 focus-visible:bg-navy-700/60 focus-visible:outline-none"
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-500">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-500/10 text-ink">
         <Icon className="size-4" strokeWidth={2.1} aria-hidden="true" />
       </span>
       <span className="min-w-0">

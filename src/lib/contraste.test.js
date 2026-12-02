@@ -71,7 +71,7 @@ describe.each(['light', 'dark'])('contraste no tema %s', (tema) => {
     const tokens = {
       ...base,
       campo: misturar(base['navy-700'], base['navy-800'], 0.55),
-      'indice-ativo': misturar(base['blue-500'], base['navy-800'], 0.15),
+      'indice-ativo': misturar(base['slate-500'], base['navy-800'], 0.15),
     }
     it.each(PARES)('$nome', ({ fg, bg, min }) => {
       expect(tokens[fg], `token ${fg}`).toBeDefined()

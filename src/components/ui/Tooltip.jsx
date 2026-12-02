@@ -36,7 +36,7 @@ export function IconButton({ icon: Icon, label, shortcut, className = '', size =
       <button
         type="button"
         aria-label={label}
-        className={`${dim} inline-flex shrink-0 items-center justify-center rounded-full text-blue-500 transition-[background-color,transform] hover:bg-slate-500/10 active:scale-95 ${className}`}
+        className={`${dim} inline-flex shrink-0 items-center justify-center rounded-full text-slate-400 hover:text-ink transition-[background-color,transform] hover:bg-slate-500/10 active:scale-95 ${className}`}
         {...rest}
       >
         <Icon className={size === 'sm' ? 'size-4' : 'size-[19px]'} strokeWidth={2} />

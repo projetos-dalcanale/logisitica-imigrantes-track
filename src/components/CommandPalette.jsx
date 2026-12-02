@@ -57,7 +57,7 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
                   onSelect={() => onOpenProcess(p.id)}
                   className="group flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5"
                 >
-                  <div className={`cmdk-icon flex size-8 shrink-0 items-center justify-center rounded-lg ${p.status === 'archived' ? 'bg-slate-500/10 text-slate-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                  <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-500/10 ${p.status === 'archived' ? 'text-slate-500' : 'text-ink'}`}>
                     <Icon className="size-4" strokeWidth={2.25} />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -81,7 +81,7 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
                   onSelect={() => onOpenFrete(f.id)}
                   className="group flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5"
                 >
-                  <div className="cmdk-icon flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-500/12 text-slate-400">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-500/12 text-slate-400">
                     <Building2 className="size-4" strokeWidth={2.25} />
                   </div>
                   <div className="min-w-0 flex-1">

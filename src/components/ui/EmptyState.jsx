@@ -10,11 +10,11 @@ function ContainerArt({ search }) {
       {[38, 52, 66, 80, 94, 108, 122].map((x) => (
         <line key={x} x1={x} y1="38" x2={x} y2="82" className="stroke-slate-600" strokeWidth="2" strokeLinecap="round" />
       ))}
-      <rect x="22" y="30" width="116" height="10" rx="5" className="fill-blue-600/15 stroke-blue-600/40" strokeWidth="2" />
+      <rect x="22" y="30" width="116" height="10" rx="5" className="fill-slate-500/12 stroke-slate-500/40" strokeWidth="2" />
       {search && (
         <g>
-          <circle cx="124" cy="34" r="16" className="fill-navy-800 stroke-blue-500" strokeWidth="3" />
-          <line x1="135" y1="45" x2="146" y2="56" className="stroke-blue-500" strokeWidth="4" strokeLinecap="round" />
+          <circle cx="124" cy="34" r="16" className="fill-navy-800 stroke-slate-500" strokeWidth="3" />
+          <line x1="135" y1="45" x2="146" y2="56" className="stroke-slate-500" strokeWidth="4" strokeLinecap="round" />
         </g>
       )}
     </svg>
@@ -27,15 +27,15 @@ function TabelaArt() {
     <svg viewBox="0 0 160 110" className="h-24 w-auto" fill="none">
       <ellipse cx="80" cy="98" rx="58" ry="6" className="fill-slate-600/40" />
       <rect x="42" y="14" width="70" height="80" rx="7" className="fill-navy-800 stroke-slate-600" strokeWidth="2" />
-      <rect x="42" y="14" width="70" height="14" rx="7" className="fill-blue-600/15 stroke-blue-600/40" strokeWidth="2" />
+      <rect x="42" y="14" width="70" height="14" rx="7" className="fill-slate-500/12 stroke-slate-500/40" strokeWidth="2" />
       {[40, 54, 68].map((y) => (
         <g key={y}>
           <line x1="52" y1={y} x2="76" y2={y} className="stroke-slate-600" strokeWidth="2.5" strokeLinecap="round" />
           <line x1="88" y1={y} x2="102" y2={y} className="stroke-slate-600" strokeWidth="2.5" strokeLinecap="round" />
         </g>
       ))}
-      <circle cx="116" cy="76" r="16" className="fill-navy-800 stroke-blue-500" strokeWidth="3" />
-      <text x="116" y="81" textAnchor="middle" className="fill-blue-500 text-[13px] font-bold">R$</text>
+      <circle cx="116" cy="76" r="16" className="fill-navy-800 stroke-slate-500" strokeWidth="3" />
+      <text x="116" y="81" textAnchor="middle" className="fill-slate-500 text-[13px] font-bold">R$</text>
     </svg>
   )
 }

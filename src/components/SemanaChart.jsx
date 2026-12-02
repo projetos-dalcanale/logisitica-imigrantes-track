@@ -21,8 +21,8 @@ export default function SemanaChart({ processes, now, onOpen }) {
       <div className="mb-1.5 flex items-baseline justify-between gap-2 px-1">
         <h2 id="semana-titulo" className="font-display text-[17px] font-semibold tracking-[-0.015em] text-ink">Próximos 7 dias</h2>
         <span className="flex items-center gap-3 text-[12px] text-slate-500">
-          <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-blue-500" aria-hidden="true" />Importação</span>
-          <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-slate-500/55" aria-hidden="true" />Exportação</span>
+          <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-slate-300" aria-hidden="true" />Importação</span>
+          <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-slate-500/40" aria-hidden="true" />Exportação</span>
         </span>
       </div>
 
@@ -45,13 +45,13 @@ export default function SemanaChart({ processes, now, onOpen }) {
                     <span className="h-[3px] w-full rounded-full bg-slate-500/20" />
                   ) : (
                     <>
-                      {d.exportacao > 0 && <span className="w-full rounded-t-md bg-slate-500/55" style={{ height: altura(d.exportacao) }} />}
-                      {d.importacao > 0 && <span className={`w-full bg-blue-500 ${d.exportacao ? '' : 'rounded-t-md'} rounded-b-md`} style={{ height: altura(d.importacao) }} />}
+                      {d.exportacao > 0 && <span className="w-full rounded-t-md bg-slate-500/40" style={{ height: altura(d.exportacao) }} />}
+                      {d.importacao > 0 && <span className={`w-full bg-slate-300 ${d.exportacao ? '' : 'rounded-t-md'} rounded-b-md`} style={{ height: altura(d.importacao) }} />}
                     </>
                   )}
                 </span>
                 <span className="text-center leading-tight">
-                  <span className={`block text-[12px] font-semibold ${d.hoje ? 'text-blue-500' : 'text-slate-400'}`}>{d.hoje ? 'hoje' : d.rotulo.slice(0, 3)}</span>
+                  <span className={`block text-[12px] font-semibold ${d.hoje ? 'text-ink' : 'text-slate-400'}`}>{d.hoje ? 'hoje' : d.rotulo.slice(0, 3)}</span>
                   <span className="block text-[11px] tabular-nums text-slate-500">{d.rotulo.slice(4)}</span>
                 </span>
               </button>

@@ -1,36 +1,17 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
-import { ChevronRight, ClipboardList, TriangleAlert } from 'lucide-react'
-import { ExportIcon, ImportIcon } from './ui/icons'
+import { ChevronRight } from 'lucide-react'
 import { agendaDoDia } from '../lib/etapas'
 import { agendaPendencias, quandoDia } from '../lib/pendencias'
 import Compromisso from './Compromisso'
 import PendenciaCompromisso from './PendenciaCompromisso'
 import SemanaChart from './SemanaChart'
+import FaixaNumeros from './ui/FaixaNumeros'
 
 // Quantas pendências de "Próximos dias" e quantos processos atrasados aparecem
 // no Início; o resto fica nas abas.
 const MAX_PROXIMAS = 5
 const MAX_PROCESSOS_ATRASADOS = 6
-
-// Indicador clicável no topo (mesmo visual do resumo das listas).
-function Indicador({ icon: Icon, valor, rotulo, cor, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="card flex flex-col gap-2.5 p-3.5 text-left transition-[box-shadow,transform] duration-200 hover:shadow-lift active:scale-[0.98] sm:p-4"
-    >
-      <span className={`flex size-7 items-center justify-center rounded-full text-white ${valor ? cor : 'bg-slate-500/40'}`}>
-        <Icon className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
-      </span>
-      <span>
-        <span className="block font-display text-[26px] font-bold leading-none tracking-tight tabular-nums text-ink">{valor}</span>
-        <span className="mt-1 block text-[12.5px] font-medium leading-tight text-slate-400">{rotulo}</span>
-      </span>
-    </button>
-  )
-}
 
 // Um grupo dentro do cartão de pendências (Atrasadas, Hoje, Amanhã, Próximos dias).
 function GrupoPendencias({ id, titulo, tom = 'text-slate-400', itens, vazio, max, quando, atrasada, onVerTodas, onEditar, onAbrirProcesso }) {
@@ -81,28 +62,26 @@ export default function Inicio({ processes, loading, onOpen, onIr, pendencias = 
 
   if (loading) {
     return (
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="card h-[104px] animate-pulse" />
-        ))}
-      </div>
+      <div className="card h-11 animate-pulse" />
     )
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-7 xl:space-y-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Indicador icon={ImportIcon} valor={ativos.filter((p) => p.type === 'import').length} rotulo="Importações em andamento" cor="bg-blue-500" onClick={() => onIr('import')} />
-        <Indicador icon={ExportIcon} valor={ativos.filter((p) => p.type === 'export').length} rotulo="Exportações em andamento" cor="bg-blue-500" onClick={() => onIr('export')} />
-        <Indicador
-          icon={TriangleAlert}
-          valor={atrasados.length + pend.atrasadas.length}
-          rotulo="Atrasados"
-          cor="bg-red-500"
-          onClick={() => rolarPara(pend.atrasadas.length || !atrasados.length ? 'pend-atrasadas' : 'processos-atrasados')}
-        />
-        <Indicador icon={ClipboardList} valor={pend.hoje.length} rotulo="Pendências hoje" cor="bg-yellow-500" onClick={() => rolarPara('pend-hoje')} />
-      </div>
+    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+      <FaixaNumeros
+        itens={[
+          { id: 'importacoes', label: 'Importações em andamento', value: ativos.filter((p) => p.type === 'import').length, onClick: () => onIr('import') },
+          { id: 'exportacoes', label: 'Exportações em andamento', value: ativos.filter((p) => p.type === 'export').length, onClick: () => onIr('export') },
+          {
+            id: 'atrasados',
+            label: 'Atrasados',
+            value: atrasados.length + pend.atrasadas.length,
+            tone: 'danger',
+            onClick: () => rolarPara(pend.atrasadas.length || !atrasados.length ? 'pend-atrasadas' : 'processos-atrasados'),
+          },
+          { id: 'hoje', label: 'Pendências hoje', value: pend.hoje.length, tone: 'warn', onClick: () => rolarPara('pend-hoje') },
+        ]}
+      />
 
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:gap-6">
         <section aria-labelledby="pendencias-titulo" className="min-w-0">
