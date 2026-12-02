@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 
 const TONES = {
-  brand: 'bg-blue-500 border-blue-500',
+  brand: 'bg-slate-400 border-slate-400',
   success: 'bg-emerald-500 border-emerald-500',
 }
 

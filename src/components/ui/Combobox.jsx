@@ -95,14 +95,14 @@ export default function Combobox({
                   className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm text-ink"
                 >
                   <span className="truncate">{opt}</span>
-                  {opt === value && <Check className="size-4 shrink-0 text-blue-500" strokeWidth={2.5} />}
+                  {opt === value && <Check className="size-4 shrink-0 text-ink" strokeWidth={2.5} />}
                 </Command.Item>
               ))}
               {onCreate && term && !exists && (
                 <Command.Item
                   value={`__criar__ ${term}`}
                   onSelect={create}
-                  className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-blue-500"
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink"
                 >
                   <Plus className="size-4" strokeWidth={2.5} /> {createLabel} “{term}”
                 </Command.Item>

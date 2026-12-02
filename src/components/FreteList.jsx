@@ -110,19 +110,21 @@ export default function FreteList({ fretes, loading, erro, onOpen, onNew, search
           <EmptyState art="tabela" title="Nenhum frete cadastrado" description="Cadastre o primeiro cliente para tirar a tabela de fretes do papel." action={<Button size="sm" icon={Plus} onClick={onNew}>Novo cliente</Button>} />
         )
       ) : (
-        <div className="space-y-5">
-          {grupos.map((g) => (
-            <motion.section key={g.letra} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-              <h3 className="mb-1.5 px-4 text-[13px] font-semibold text-slate-400">{g.letra}</h3>
-              <div className="card divide-y divide-slate-700/80 overflow-hidden">
-                {g.itens.map((f) => (
-                  <FreteRow key={f.id} frete={f} onOpen={onOpen} />
-                ))}
-              </div>
-            </motion.section>
-          ))}
+        <>
+          <div className="gap-x-4 xl:columns-2">
+            {grupos.map((g) => (
+              <motion.section key={g.letra} className="mb-5 break-inside-avoid" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
+                <h3 className="mb-1.5 px-4 text-[13px] font-semibold text-slate-400">{g.letra}</h3>
+                <div className="card divide-y divide-slate-700/80 overflow-hidden">
+                  {g.itens.map((f) => (
+                    <FreteRow key={f.id} frete={f} onOpen={onOpen} />
+                  ))}
+                </div>
+              </motion.section>
+            ))}
+          </div>
           <p className="text-center text-[13px] text-slate-500">{visiveis.length} {visiveis.length === 1 ? 'cliente' : 'clientes'}</p>
-        </div>
+        </>
       )}
     </>
   )

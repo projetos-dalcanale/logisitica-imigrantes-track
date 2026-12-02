@@ -49,10 +49,10 @@ export default function DetalhesGroup({ proc, archived }) {
   const action = archived ? null : editando ? (
     <div className="flex gap-3">
       <button type="button" className="text-[13px] text-slate-400 hover:text-ink" onClick={() => (setForm(inicial()), setEditando(false))}>Cancelar</button>
-      <button type="button" className="text-[13px] font-semibold text-blue-500 hover:text-blue-400 disabled:opacity-50" disabled={saving} onClick={salvar}>Salvar</button>
+      <button type="button" className="text-[13px] font-semibold text-ink hover:text-slate-400 disabled:opacity-50" disabled={saving} onClick={salvar}>Salvar</button>
     </div>
   ) : (
-    <button type="button" className="text-[13px] text-blue-500 hover:text-blue-400" onClick={() => (setForm(inicial()), setEditando(true))}>Editar</button>
+    <button type="button" className="text-[13px] font-medium text-slate-400 hover:text-ink" onClick={() => (setForm(inicial()), setEditando(true))}>Editar</button>
   )
 
   // Resumo mostrado quando a seção está recolhida.

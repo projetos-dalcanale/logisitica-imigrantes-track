@@ -38,7 +38,7 @@ function AdicionarCampo({ campos, onAdd }) {
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <button type="button" className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-[15px] text-blue-500 transition-colors hover:bg-navy-700/40">
+        <button type="button" className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-[15px] font-medium text-ink transition-colors hover:bg-navy-700/40">
           <CirclePlus className="size-5 fill-emerald-500 text-white dark:text-navy-800" strokeWidth={2} />
           Adicionar campo
         </button>
@@ -59,7 +59,7 @@ function AdicionarCampo({ campos, onAdd }) {
         >
           {faltando.length > 0 && <div className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold text-slate-500">Campos padrão</div>}
           {faltando.map((c) => (
-            <button key={c.id} type="button" onClick={() => add({ ...c, valor: 0 })} className="flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-blue-500 hover:text-white">
+            <button key={c.id} type="button" onClick={() => add({ ...c, valor: 0 })} className="flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-slate-500/12">
               {c.label}
             </button>
           ))}
@@ -67,7 +67,7 @@ function AdicionarCampo({ campos, onAdd }) {
           <button
             type="button"
             onClick={() => add({ id: `custom_${Date.now()}`, label: '', tipo: 'moeda', valor: 0, custom: true })}
-            className="flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-[13px] font-medium text-blue-500 hover:bg-blue-500 hover:text-white"
+            className="flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-[13px] font-medium text-ink hover:bg-slate-500/12"
           >
             Campo personalizado…
           </button>

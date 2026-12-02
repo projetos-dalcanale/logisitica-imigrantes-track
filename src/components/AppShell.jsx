@@ -42,15 +42,15 @@ export const TABS = [
   { value: 'archive', label: 'Arquivados', short: 'Arquivados', icon: Archive },
   { value: 'status', label: 'Status para clientes', short: 'Status', icon: Mail },
   { value: 'fretes', label: 'Fretes para CTE', short: 'Fretes CTE', icon: ReceiptText },
-  // Página inicial: abre pela casinha (fora das seções da barra lateral).
+  // Página inicial: primeiro item da barra lateral (atalho H).
   { value: 'inicio', label: 'Início', short: 'Início', icon: House },
 ]
 // A ordem de TABS (menos o Início) é a da barra lateral: os números dos atalhos (1 a 6) seguem essa ordem.
+const ATALHOS = Object.fromEntries(TABS.map((t, i) => [t.value, t.value === 'inicio' ? 'H' : i + 1]))
 const SECTIONS = [
-  { title: 'Pendências', tabs: TABS.slice(0, 1) },
+  { title: '', tabs: [TABS[6], TABS[0]] }, // Início e Pendências
   { title: 'Processos', tabs: TABS.slice(1, 4) },
-  { title: 'Status', tabs: TABS.slice(4, 5) },
-  { title: 'Comercial', tabs: TABS.slice(5, 6) }, // Fretes para CTE
+  { title: 'Clientes', tabs: TABS.slice(4, 6) },
 ]
 // No celular a barra inferior não comporta todas: "Status" abre pela ficha
 // do processo (botão Status) ou pela busca, e as pendências ficam para o PC.
@@ -66,6 +66,8 @@ const SUBTITULOS = {
 
 // Abas de lista: nelas, em tela larga, o detalhe do processo abre num painel.
 const ABAS_DE_LISTA = ['import', 'export', 'archive']
+// Abas sem botão no topo: em Pendências o "Adicionar" já está na tela, e Status e Arquivados não criam nada.
+const ABAS_SEM_BOTAO = ['pendencias', 'status', 'archive']
 
 const isTyping = (el) => el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
 
@@ -108,6 +110,7 @@ export default function AppShell() {
   const [freteOpen, setFreteOpen] = useState(null) // null | 'new' | id do frete
   const [pendenciaOpen, setPendenciaOpen] = useState(null) // null | id da pendência
   const [newOpen, setNewOpen] = useState(false)
+  const [criados, setCriados] = useState(0) // processo novo: a lista recomeça sem busca nem filtro, para ele aparecer
   const [registriesOpen, setRegistriesOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const searchRef = useRef(null)
@@ -197,8 +200,9 @@ export default function AppShell() {
     scrollRef.current?.scrollTo({ top: 0 })
   }, [activeTab])
 
-  // Só os processos em andamento mostram contagem; as demais abas são de consulta.
+  // O que está em aberto mostra contagem; as demais abas são de consulta.
   const counts = {
+    pendencias: pendencias.filter((p) => !p.feito).length,
     import: processes.filter((p) => p.status === 'active' && p.type === 'import').length,
     export: processes.filter((p) => p.status === 'active' && p.type === 'export').length,
   }
@@ -267,10 +271,10 @@ export default function AppShell() {
       </a>
       <Sidebar
         sections={SECTIONS}
+        atalhos={ATALHOS}
         active={activeTab}
         counts={counts}
         onChange={setActiveTab}
-        onHome={() => setActiveTab('inicio')}
         onSearch={() => setPaletteOpen(true)}
         isDark={isDark}
         onToggleTheme={toggleTheme}
@@ -283,7 +287,7 @@ export default function AppShell() {
       <main className="relative flex min-w-0 flex-1 flex-col">
         {/* Barra de ferramentas: ganha material e título compacto ao rolar */}
         <header
-          className={`absolute inset-x-0 top-0 z-30 flex h-12 items-center gap-2 px-3 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow] duration-200 sm:px-5 lg:h-14 lg:px-8 ${scrolled ? 'material-thin hairline-b' : ''}`}
+          className={`absolute inset-x-0 top-0 z-30 flex h-12 items-center gap-2 px-3 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow] duration-200 sm:px-5 lg:right-2.5 lg:h-[72px] lg:px-[max(2.5rem,calc((100%-1610px)/2+2.5rem))] ${scrolled ? 'material-thin hairline-b' : ''}`}
         >
           <div className="flex flex-1 items-center gap-2">
             <IconButton icon={House} label="Início" shortcut="H" className="lg:hidden" onClick={() => setActiveTab('inicio')} />
@@ -298,19 +302,21 @@ export default function AppShell() {
           </motion.h2>
           <div className="flex flex-1 items-center justify-end gap-1.5">
             <IconButton icon={Search} label="Buscar" shortcut="Ctrl K" className="lg:hidden" onClick={() => setPaletteOpen(true)} />
-            <div className="hidden lg:block">
-              <Button icon={Plus} onClick={novo}>
-                {isFretes ? 'Novo cliente' : isPendencias ? 'Nova pendência' : 'Novo processo'}
-              </Button>
-            </div>
+            {!ABAS_SEM_BOTAO.includes(activeTab) && (
+              <div className="hidden lg:block">
+                <Button icon={Plus} onClick={novo}>
+                  {isFretes ? 'Novo cliente' : 'Novo processo'}
+                </Button>
+              </div>
+            )}
             <div className="lg:hidden">{accountMenu}</div>
           </div>
         </header>
 
-        <div ref={scrollRef} id="conteudo" tabIndex={-1} onScroll={onScroll} className="custom-scrollbar flex-1 overflow-y-auto outline-none">
-          <div className={`mx-auto w-full ${tabela || activeTab === 'inicio' ? 'max-w-[1600px]' : 'max-w-5xl'} px-4 pb-32 pt-[calc(env(safe-area-inset-top)+3.5rem)] sm:px-6 lg:px-10 lg:pb-12 lg:pt-16`}>
-            <div className="mb-6">
-              <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.025em] text-ink lg:text-[34px]">
+        <div ref={scrollRef} id="conteudo" tabIndex={-1} onScroll={onScroll} className="custom-scrollbar flex-1 overflow-y-auto outline-none lg:[scrollbar-gutter:stable]">
+          <div className="mx-auto w-full max-w-[1600px] px-4 pb-32 pt-[calc(env(safe-area-inset-top)+3.5rem)] sm:px-6 lg:px-10 lg:pb-12 lg:pt-5">
+            <div className="mb-5 lg:pr-48">
+              <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.025em] text-ink lg:text-[28px]">
                 {activeTab === 'inicio' ? (primeiroNome ? `${saudacao(agora)}, ${primeiroNome}` : saudacao(agora)) : tab.label}
               </h1>
               <p className="mt-0.5 text-[15px] text-slate-400 first-letter:uppercase">
@@ -336,7 +342,7 @@ export default function AppShell() {
                 ) : isPendencias ? (
                   <PendenciaList pendencias={pendencias} loading={loadingPendencias} erro={erroPendencias} onEditar={setPendenciaOpen} onAbrirProcesso={abrirProcesso} searchRef={searchRef} />
                 ) : (
-                  <ProcessList processes={processes} loading={activeTab === 'archive' ? loadingArquivo : loading} tab={activeTab} onOpen={setOpenId} searchRef={searchRef} onNew={novo} selecionadoId={painel ? openId : null} tabela={tabela} modo={modoLista} onModo={setModoLista} />
+                  <ProcessList key={criados} processes={processes} loading={activeTab === 'archive' ? loadingArquivo : loading} tab={activeTab} onOpen={setOpenId} searchRef={searchRef} onNew={novo} selecionadoId={painel ? openId : null} tabela={tabela} modo={modoLista} onModo={setModoLista} />
                 )}
               </motion.div>
             </AnimatePresence>
@@ -385,6 +391,7 @@ export default function AppShell() {
               onClose={() => setNewOpen(false)}
               onCreated={(type) => {
                 setNewOpen(false)
+                setCriados((n) => n + 1)
                 setActiveTab(type) // mostra a aba onde o processo novo aparece
               }}
             />

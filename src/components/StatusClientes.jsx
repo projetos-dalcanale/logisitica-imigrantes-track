@@ -105,14 +105,14 @@ function EscolherProcesso({ processos, valor, onChange }) {
                     }}
                     className="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5"
                   >
-                    <span className="cmdk-icon flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-500">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-500/10 text-ink">
                       <Icon className="size-4" strokeWidth={2.25} />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-ink">{cliente || 'Sem nome'}</span>
                       <span className="block truncate text-xs text-slate-500">{resumoDoc(p) || '—'}</span>
                     </span>
-                    {p.id === valor && <Check className="size-4 shrink-0 text-blue-500" strokeWidth={2.6} />}
+                    {p.id === valor && <Check className="size-4 shrink-0 text-ink" strokeWidth={2.6} />}
                   </Command.Item>
                 )
               })}
@@ -326,7 +326,7 @@ export default function StatusClientes({ processes, loading, procInicial }) {
             <div className="mb-1 flex items-baseline justify-between gap-3">
               <label className="label !mb-0">Contêineres do status</label>
               {escolhidos.length < todosIds.length && (
-                <button type="button" className="text-[13px] text-blue-500 hover:text-blue-400" onClick={() => setCtIds(null)}>
+                <button type="button" className="text-[13px] font-medium text-slate-400 hover:text-ink" onClick={() => setCtIds(null)}>
                   Marcar todos
                 </button>
               )}
@@ -341,7 +341,7 @@ export default function StatusClientes({ processes, loading, procInicial }) {
                     role="checkbox"
                     aria-checked={marcado}
                     onClick={() => alternarContainer(ct.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${marcado ? 'bg-blue-500 text-white shadow-sm' : 'bg-navy-700/70 text-slate-300 hover:bg-navy-700 hover:text-ink'}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${marcado ? 'bg-ink text-navy-800 shadow-sm' : 'bg-navy-700/70 text-slate-300 hover:bg-navy-700 hover:text-ink'}`}
                   >
                     {marcado && <Check className="size-3.5" strokeWidth={2.8} aria-hidden="true" />}
                     {rotuloContainer(ct) || 'Sem número'}
@@ -362,7 +362,7 @@ export default function StatusClientes({ processes, loading, procInicial }) {
                   key={o.id}
                   type="button"
                   onClick={() => escolherStatus(o)}
-                  className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${o.id === statusId ? 'bg-blue-500 text-white shadow-sm' : 'bg-navy-700/70 text-slate-300 hover:bg-navy-700 hover:text-ink'}`}
+                  className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${o.id === statusId ? 'bg-ink text-navy-800 shadow-sm' : 'bg-navy-700/70 text-slate-300 hover:bg-navy-700 hover:text-ink'}`}
                 >
                   {o.id === 'outro' ? 'Outro' : o.titulo}
                 </button>
