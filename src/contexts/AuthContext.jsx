@@ -23,7 +23,11 @@ export function AuthProvider({ children }) {
   }, [])
 
   const login = (email, password) => signInWithEmailAndPassword(auth, email, password)
-  const logout = () => signOut(auth)
+  // Sai para o endereço inicial: quem entrar depois não cai na tela (ou no processo) de quem saiu.
+  const logout = async () => {
+    await signOut(auth)
+    window.history.replaceState(null, '', '/')
+  }
   // Só funciona para contas que já existem: não abre caminho para auto-cadastro.
   const resetarSenha = (email) => sendPasswordResetEmail(auth, email)
 

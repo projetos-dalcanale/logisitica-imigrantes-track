@@ -115,7 +115,7 @@ export default function ProcessList({ processes, loading, tab, onOpen, searchRef
   const paraExportar = tabela && selecionados.size > 0 ? filtered.filter((p) => selecionados.has(p.id)) : filtered
   const exportar = async (tipo) => {
     if (!paraExportar.length) {
-      showToast('Não há processos nesta lista para exportar.', 'error')
+      showToast('Não há processos nesta lista para exportar.', 'aviso')
       return
     }
     try {

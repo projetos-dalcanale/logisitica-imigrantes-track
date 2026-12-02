@@ -10,7 +10,7 @@ import {
   formatarPlacas,
   transportePorContainer,
 } from '../lib/processos'
-import { etapasProcesso, processoConcluido, proximaAcao } from '../lib/etapas'
+import { contagemEtapas, etapasProcesso, processoConcluido, proximaAcao } from '../lib/etapas'
 import Tooltip from './ui/Tooltip'
 
 // Ícone do aviso de Deadline Draft conforme o nível (relógio ou alerta).
@@ -83,7 +83,7 @@ export default function ProcessCard({ proc, now, onOpen, dragHandle, style, inne
   const agCargaTexto = formatarDataHoraCurta(agCarga)
   const done = processoConcluido(proc)
   const etapas = etapasProcesso(proc)
-  const etapasFeitas = etapas.filter((e) => e.total && e.feitos === e.total).length
+  const contagem = contagemEtapas(proc)
   const acao = proximaAcao(proc, now)
   const AcaoIcon = TOM_ICONE[acao.tom]
   // Motoristas e placas de todos os contêineres (cada um pode ter o seu).
@@ -181,8 +181,8 @@ export default function ProcessCard({ proc, now, onOpen, dragHandle, style, inne
           <span className="truncate">{acao.texto}</span>
         </span>
         <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-slate-500">
-          <span className="sm:hidden">{etapasFeitas}/{etapas.length}</span>
-          <span className="max-sm:hidden">{etapasFeitas} de {etapas.length} etapas</span>
+          <span className="sm:hidden">{contagem.feitas}/{contagem.total}</span>
+          <span className="max-sm:hidden">{contagem.total ? `${contagem.feitas} de ${contagem.total} etapas` : 'Sem etapas'}</span>
         </span>
       </div>
       <div className="mt-1.5 flex">

@@ -59,6 +59,11 @@ function PhoneSheet({ onClose, title, description, grouped, children }) {
   )
 }
 
+// Fechar um aviso (toast) que está por cima não conta como clique fora da janela.
+const ignorarAvisos = (e) => {
+  if (e.target?.closest?.('[data-aviso]') || e.detail?.originalEvent?.target?.closest?.('[data-aviso]')) e.preventDefault()
+}
+
 // Janela modal acessível (foco preso dentro, Esc fecha, leitor de tela) com
 // animação de entrada/saída. Para a animação de saída funcionar, quem usa
 // renderiza o Modal dentro de <AnimatePresence> e o remove ao fechar.
@@ -83,7 +88,7 @@ export default function Modal({ onClose, title, description, size = 'md', sheet 
           />
         </Dialog.Overlay>
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
-          <Dialog.Content asChild forceMount onOpenAutoFocus={autoFocus}>
+          <Dialog.Content asChild forceMount onOpenAutoFocus={autoFocus} onInteractOutside={ignorarAvisos}>
             <motion.div
               tabIndex={-1}
               className={`pointer-events-auto relative flex max-h-[88vh] w-full flex-col overflow-hidden rounded-2xl shadow-float outline-none ring-[0.5px] ring-black/5 dark:ring-white/10 ${grouped ? 'bg-navy-900' : 'bg-navy-800'} ${SIZES[size]} ${className}`}

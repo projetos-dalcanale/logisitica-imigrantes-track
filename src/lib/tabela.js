@@ -1,13 +1,13 @@
 // MODO TABELA DA LISTA: transforma cada processo numa linha (texto já pronto
 // para mostrar e para ordenar) e ordena as linhas por coluna.
 import { distintos, formatarPlacas, identificacaoUnidade, ehCargaSolta, transportePorContainer } from './processos'
-import { etapasProcesso, grupoUrgencia, proximaAcao, proximoPrazo } from './etapas'
+import { contagemEtapas, grupoUrgencia, proximaAcao, proximoPrazo } from './etapas'
 
 export const COLUNAS = [
   { id: 'cliente', label: 'Cliente', ordenavel: true },
-  { id: 'documento', label: 'Documento', ordenavel: true },
+  // O armador fica na segunda linha do documento, mas continua ordenável.
+  { id: 'documento', label: 'Documento', ordenavel: true, segunda: { id: 'armador', label: 'Armador' } },
   { id: 'conteiner', label: 'Contêiner', ordenavel: true },
-  { id: 'armador', label: 'Armador', ordenavel: true },
   { id: 'transporte', label: 'Motorista · Placa', ordenavel: true },
   { id: 'etapas', label: 'Etapas', ordenavel: true },
   { id: 'acao', label: 'Próxima ação', ordenavel: true },
@@ -27,7 +27,7 @@ export const linhaDaTabela = (proc, now = Date.now()) => {
   const transporte = transportePorContainer(proc)
   const motoristas = distintos(transporte.map((t) => t.motorista))
   const placas = distintos(transporte.map((t) => formatarPlacas(t.placas)))
-  const etapas = etapasProcesso(proc)
+  const etapas = contagemEtapas(proc)
 
   let documento = ''
   if (isImport) documento = proc.documentoTipo ? `${proc.documentoTipo} ${proc.documentoNumero || ''}`.trim() : texto(proc.documento)
@@ -40,9 +40,11 @@ export const linhaDaTabela = (proc, now = Date.now()) => {
     documento,
     conteiner,
     armador: texto(proc.armador),
+    motorista: motoristas.join(', '),
+    placa: placas.join(', '),
     transporte: [motoristas.join(', '), placas.join(', ')].filter(Boolean).join(' · '),
-    etapasFeitas: etapas.reduce((s, e) => s + e.feitos, 0),
-    etapasTotal: etapas.reduce((s, e) => s + e.total, 0),
+    etapasFeitas: etapas.feitas,
+    etapasTotal: etapas.total,
     acao: proximaAcao(proc, now),
     prazo: proximoPrazo(proc),
     grupo: grupoUrgencia(proc, now),
