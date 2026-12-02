@@ -98,7 +98,7 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
               <div className="mt-3 flex items-center gap-3">
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-500/15">
                   <motion.div
-                    className={`h-full rounded-full ${progress === 100 ? 'bg-emerald-500' : 'bg-blue-500'}`}
+                    className={`h-full rounded-full ${progress === 100 ? 'bg-emerald-500' : 'bg-slate-400'}`}
                     initial={false}
                     animate={{ width: `${progress}%` }}
                     transition={{ type: 'spring', stiffness: 120, damping: 22 }}
@@ -168,7 +168,7 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
                   <button
                     type="button"
                     onClick={() => adicionarContainer(proc)}
-                    className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-[15px] text-blue-500 transition-colors hover:bg-navy-700/40"
+                    className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-[15px] font-medium text-ink transition-colors hover:bg-navy-700/40"
                   >
                     <CirclePlus className="size-5 fill-emerald-500 text-white dark:text-navy-800" strokeWidth={2} />
                     Adicionar contêiner

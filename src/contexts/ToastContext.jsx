@@ -8,7 +8,7 @@ const TOAST_STYLES = {
   success: { icon: CircleCheck, color: 'text-emerald-500' },
   error: { icon: CircleAlert, color: 'text-red-400' },
   aviso: { icon: TriangleAlert, color: 'text-yellow-500' },
-  info: { icon: Info, color: 'text-blue-500' },
+  info: { icon: Info, color: 'text-slate-400' },
 }
 
 let nextId = 0

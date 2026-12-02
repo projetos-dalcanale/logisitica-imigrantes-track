@@ -14,12 +14,13 @@ import {
   arrayMove,
   sortableKeyboardCoordinates,
   useSortable,
-  verticalListSortingStrategy,
+  rectSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { LayoutGrid, Plus, Table2, X } from 'lucide-react'
 import { filtrarProcessos } from '../lib/processos'
 import { agruparPorUrgencia } from '../lib/etapas'
+import { resumoDaAba } from '../lib/resumo'
 import { useCardOrder } from '../hooks/useCardOrder'
 import { useToast } from '../contexts/ToastContext'
 import { copiarProcessos, exportarProcessosCSV } from '../lib/exportar'
@@ -52,7 +53,7 @@ const fadeIn = {
 const TOM_TITULO = {
   danger: 'text-red-500',
   warn: 'text-yellow-500',
-  brand: 'text-blue-500',
+  brand: 'text-ink',
   neutral: 'text-ink',
   success: 'text-emerald-500',
 }
@@ -76,6 +77,7 @@ const EMPTY_TEXT = {
 // Busca + resumo + lista de cards da aba atual.
 export default function ProcessList({ processes, loading, tab, onOpen, searchRef, onNew, selecionadoId, tabela, modo, onModo }) {
   const [search, setSearch] = useState('')
+  const [filtro, setFiltro] = useState(null) // número do topo que está filtrando a lista
   const { applyOrder, saveOrder } = useCardOrder()
   const showToast = useToast()
   // Seleção do modo tabela: vale só para a aba e a busca em que foi feita.
@@ -95,12 +97,17 @@ export default function ProcessList({ processes, loading, tab, onOpen, searchRef
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
-  // Reordenar só na visão normal: sem busca e fora do arquivo.
-  const sortable = !search.trim() && tab !== 'archive'
-  const filtered = filtrarProcessos(processes, tab, search)
-  const visible = sortable ? applyOrder(filtered) : filtered
+  const resumo = resumoDaAba(processes, tab, now)
+  const idsDoFiltro = resumo.find((r) => r.id === filtro)?.ids
+  const rotuloDoFiltro = resumo.find((r) => r.id === filtro)?.label
 
-  const chaveSelecao = `${tab}|${search}`
+  // Reordenar só na visão normal: sem busca, sem filtro e fora do arquivo.
+  const semBusca = !search.trim() && tab !== 'archive'
+  const sortable = semBusca && !filtro
+  const filtered = filtrarProcessos(processes, tab, search).filter((p) => !idsDoFiltro || idsDoFiltro.has(p.id))
+  const visible = semBusca ? applyOrder(filtered) : filtered
+
+  const chaveSelecao = `${tab}|${search}|${filtro}`
   const marcados = selecao.chave === chaveSelecao ? selecao.ids : null
   const selecionados = useMemo(() => new Set(filtered.filter((p) => marcados?.has(p.id)).map((p) => p.id)), [filtered, marcados])
   const limparSelecao = () => setSelecao({ chave: chaveSelecao, ids: new Set() })
@@ -140,7 +147,14 @@ export default function ProcessList({ processes, loading, tab, onOpen, searchRef
     content = [0, 1, 2].map((i) => <ProcessCardSkeleton key={i} />)
   } else if (visible.length === 0) {
     content = search.trim() ? (
-      <EmptyState search title="Nenhum resultado" description={`Nada encontrado para “${search}” nesta aba.`} action={<Button variant="secondary" size="sm" icon={X} onClick={() => setSearch('')}>Limpar busca</Button>} />
+      <EmptyState
+        search
+        title="Nenhum resultado"
+        description={`Nada encontrado para “${search}” ${filtro ? `em “${rotuloDoFiltro}”` : 'nesta aba'}.`}
+        action={<Button variant="secondary" size="sm" icon={X} onClick={() => (setSearch(''), setFiltro(null))}>{filtro ? 'Limpar busca e filtro' : 'Limpar busca'}</Button>}
+      />
+    ) : filtro ? (
+      <EmptyState search title="Nenhum processo" description={`Não há mais processos em “${rotuloDoFiltro}”.`} action={<Button variant="secondary" size="sm" icon={X} onClick={() => setFiltro(null)}>Mostrar todos</Button>} />
     ) : (
       <EmptyState
         title={EMPTY_TEXT[tab][0]}
@@ -170,7 +184,7 @@ export default function ProcessList({ processes, loading, tab, onOpen, searchRef
       if (sortable && grupo.itens.length > 1) {
         cards = (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-            <SortableContext items={grupo.itens.map((p) => p.id)} strategy={verticalListSortingStrategy}>
+            <SortableContext items={grupo.itens.map((p) => p.id)} strategy={rectSortingStrategy}>
               {grupo.itens.map((proc, i) => (
                 <motion.div key={proc.id} {...fadeIn} transition={{ delay: Math.min(i * 0.03, 0.3) }}>
                   <SortableCard proc={proc} now={now} onOpen={onOpen} selecionado={proc.id === selecionadoId} />
@@ -193,7 +207,7 @@ export default function ProcessList({ processes, loading, tab, onOpen, searchRef
       return (
         <section key={grupo.id}>
           {grupo.label && <GrupoTitulo grupo={grupo} />}
-          <div className="space-y-2.5">{cards}</div>
+          <div className="grid grid-cols-1 gap-2.5 @[1100px]:grid-cols-2">{cards}</div>
         </section>
       )
     })
@@ -201,7 +215,7 @@ export default function ProcessList({ processes, loading, tab, onOpen, searchRef
 
   return (
     <>
-      <ResumoBar processes={processes} tab={tab} now={now} />
+      <ResumoBar itens={resumo} filtro={filtro} onFiltro={setFiltro} />
 
       <div className="mb-4 flex items-center gap-2">
         <SearchField
@@ -232,13 +246,13 @@ export default function ProcessList({ processes, loading, tab, onOpen, searchRef
       </div>
 
       {tabela && selecionados.size > 0 && (
-        <div className="mb-3 flex items-center gap-3 rounded-xl bg-blue-500/8 px-4 py-2 text-[13.5px]" role="status">
+        <div className="mb-3 flex items-center gap-3 rounded-xl bg-slate-500/10 px-4 py-2 text-[13.5px]" role="status">
           <span className="font-medium text-ink">{selecionados.size} {selecionados.size === 1 ? 'selecionado' : 'selecionados'}</span>
-          <button type="button" className="text-blue-500 hover:text-blue-400" onClick={limparSelecao}>Limpar seleção</button>
+          <button type="button" className="font-medium text-ink hover:text-slate-400" onClick={limparSelecao}>Limpar seleção</button>
         </div>
       )}
 
-      <div className={loading || !visible.length ? 'space-y-2.5' : tabela ? '' : 'space-y-7'}>{content}</div>
+      <div className={loading || !visible.length ? 'space-y-2.5' : tabela ? '' : '@container space-y-7'}>{content}</div>
     </>
   )
 }

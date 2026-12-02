@@ -74,14 +74,14 @@ function DialogView({ dialog, onClose }) {
           )}
         </div>
         <div className="hairline-t grid grid-cols-2">
-          <button type="button" onClick={() => onClose(cancelValue)} className="hairline-r h-11 text-[17px] text-blue-500 transition-colors hover:bg-slate-500/10 active:bg-slate-500/20">
+          <button type="button" onClick={() => onClose(cancelValue)} className="hairline-r h-11 text-[17px] text-ink transition-colors hover:bg-slate-500/10 active:bg-slate-500/20">
             {dialog.cancelLabel || 'Cancelar'}
           </button>
           <button
             type="submit"
             disabled={isPrompt && !text.trim()}
             data-autofocus={isPrompt ? undefined : true}
-            className={`h-11 text-[17px] font-semibold transition-colors hover:bg-slate-500/10 active:bg-slate-500/20 disabled:opacity-40 ${dialog.danger ? 'text-red-500' : 'text-blue-500'}`}
+            className={`h-11 text-[17px] font-semibold transition-colors hover:bg-slate-500/10 active:bg-slate-500/20 disabled:opacity-40 ${dialog.danger ? 'text-red-500' : 'text-ink'}`}
           >
             {dialog.confirmLabel || (isPrompt ? 'Salvar' : 'Confirmar')}
           </button>

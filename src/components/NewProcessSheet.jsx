@@ -278,7 +278,7 @@ export default function NewProcessSheet({ uid, processes, onClose, onCreated }) 
             <button
               type="button"
               onClick={() => setUnidades((us) => [...us, novaUnidade()])}
-              className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-[15px] text-blue-500 transition-colors hover:bg-navy-700/40"
+              className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-[15px] font-medium text-ink transition-colors hover:bg-navy-700/40"
             >
               <CirclePlus className="size-5 fill-emerald-500 text-white dark:text-navy-800" strokeWidth={2} />
               Adicionar contêiner

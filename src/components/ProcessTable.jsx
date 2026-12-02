@@ -31,7 +31,7 @@ const VISIBILIDADE = {
 
 const COLUNAS_QUE_SOMEM = Object.keys(VISIBILIDADE)
 
-const TOM_TITULO = { danger: 'text-red-500', warn: 'text-yellow-500', brand: 'text-blue-500', neutral: 'text-ink', success: 'text-emerald-500' }
+const TOM_TITULO = { danger: 'text-red-500', warn: 'text-yellow-500', brand: 'text-ink', neutral: 'text-ink', success: 'text-emerald-500' }
 
 const celula = 'px-2.5 py-2 align-middle leading-snug'
 
@@ -80,7 +80,7 @@ function Etapas({ feitas, total }) {
   return (
     <span className="flex items-center gap-2">
       <span className="h-1 w-10 shrink-0 overflow-hidden rounded-full bg-slate-500/15" aria-hidden="true">
-        <span className={`block h-full rounded-full ${completo ? 'bg-emerald-500' : 'bg-blue-500'}`} style={{ width: `${(feitas / total) * 100}%` }} />
+        <span className={`block h-full rounded-full ${completo ? 'bg-emerald-500' : 'bg-slate-400'}`} style={{ width: `${(feitas / total) * 100}%` }} />
       </span>
       <span className="text-[12.5px] tabular-nums text-slate-400">{feitas}/{total}</span>
     </span>
@@ -137,7 +137,7 @@ function Linha({ proc, linha, now, selecionado, marcado, foco, previa, onOpen, o
       onClick={() => onOpen(linha.id)}
       onFocus={(e) => e.target === e.currentTarget && onFoco(linha.id)}
       onKeyDown={aoTeclar}
-      className={`cursor-pointer border-t border-slate-700/80 outline-none transition-colors hover:bg-navy-700/40 focus-visible:bg-navy-700/60 focus-visible:shadow-[inset_0_0_0_2px_rgb(var(--blue-500)/0.45)] ${selecionado ? 'bg-blue-500/8' : marcado ? 'bg-navy-700/30' : ''}`}
+      className={`cursor-pointer border-t border-slate-700/80 outline-none transition-colors hover:bg-navy-700/40 focus-visible:bg-navy-700/60 focus-visible:shadow-[inset_0_0_0_2px_rgb(var(--blue-500)/0.45)] ${selecionado ? 'bg-navy-700/60' : marcado ? 'bg-navy-700/30' : ''}`}
     >
       <td className="w-10 pl-3 pr-0 align-middle">
         <Checkbox label={`Selecionar ${linha.cliente || 'processo sem nome'}`} checked={marcado} onChange={() => onMarcar(linha.id)} />

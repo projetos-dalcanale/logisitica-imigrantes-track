@@ -7,14 +7,14 @@ function NavButton({ icon: Icon, label, active, onClick }) {
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`flex flex-1 flex-col items-center justify-center gap-[3px] pt-1 text-[10.5px] font-medium transition-colors ${active ? 'text-blue-500' : 'text-slate-500'}`}
+      className={`flex flex-1 flex-col items-center justify-center gap-[3px] pt-1 text-[10.5px] font-medium transition-colors ${active ? 'text-ink' : 'text-slate-500'}`}
     >
       <span className="relative flex h-7 w-12 items-center justify-center">
         {/* Pílula que desliza até a aba ativa. */}
         {active && (
           <motion.span
             layoutId="bottomnav-ativa"
-            className="absolute inset-0 rounded-full bg-blue-500/12"
+            className="absolute inset-0 rounded-full bg-slate-500/15"
             transition={{ type: 'spring', stiffness: 500, damping: 38 }}
           />
         )}

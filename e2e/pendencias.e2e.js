@@ -14,7 +14,7 @@ const entrar = async (page) => {
   await expect(page.getByRole('heading', { level: 1, name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible()
 }
 
-// A seção da barra lateral também se chama "Pendências": o item é achado pelo título ("Pendências (1)").
+// O item da barra lateral é achado pelo título ("Pendências (1)").
 const itemPendencias = (page) => page.locator('aside button[title^="Pendências"]')
 const irParaPendencias = (page) => itemPendencias(page).click()
 const caixa = (page, titulo) => page.getByRole('checkbox', { name: `Marcar “${titulo}” como feita` })

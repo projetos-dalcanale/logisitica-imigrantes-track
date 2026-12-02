@@ -317,9 +317,7 @@ button:focus-visible, a:focus-visible, [role="checkbox"]:focus-visible, [role="t
 .rdp-root .rdp-chevron { fill: rgb(var(--blue-500)); }
 
 /* Busca/lista do cmdk */
-[cmdk-item][data-selected="true"] { background: rgb(var(--blue-500)); color: #fff; }
-[cmdk-item][data-selected="true"] * { color: #fff !important; }
-[cmdk-item][data-selected="true"] .cmdk-icon { background: rgb(255 255 255 / .2) !important; }
+[cmdk-item][data-selected="true"] { background: rgb(var(--slate-500) / .14); }
 [cmdk-group-heading] {
   padding: 0.625rem 0.75rem 0.25rem;
   font-size: 0.6875rem;
