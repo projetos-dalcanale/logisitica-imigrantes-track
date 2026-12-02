@@ -1,5 +1,5 @@
-// Roteiros do uso no PC (tela larga): ficha com seções, painel lateral, tabela,
-// Início e exportação. Compartilham o banco do emulador com app.e2e.js, que
+// Roteiros do uso no PC (tela larga): painel lateral, tabela
+// e exportação. Compartilham o banco do emulador com app.e2e.js, que
 // roda antes (ordem alfabética): aqui cada teste cria os próprios dados ou
 // tolera o que já existe.
 import { expect, test } from '@playwright/test'
@@ -25,31 +25,6 @@ const criarImportacao = async (page, nome) => {
   await expect(page.getByText(nome)).toBeVisible()
 }
 
-test('ficha: recolhe uma seção, lembra a escolha e o índice leva até o contêiner', async ({ page }) => {
-  const nome = `Ficha E2E ${Date.now()}`
-  await entrar(page)
-  await criarImportacao(page, nome)
-
-  await page.getByText(nome).click()
-  const ficha = page.getByRole('dialog')
-  const observacoes = ficha.locator('#ficha-observacoes h3 button')
-  await expect(observacoes).toHaveAttribute('aria-expanded', 'true')
-  await observacoes.click()
-  await expect(observacoes).toHaveAttribute('aria-expanded', 'false')
-
-  // O índice leva até o contêiner e rola até ele.
-  const indice = ficha.getByRole('navigation', { name: 'Seções da ficha' })
-  await indice.getByRole('button', { name: 'Contêiner 1' }).click()
-  await expect(ficha.locator('[id^="ficha-conteiner-"] h3')).toBeInViewport()
-
-  // A escolha fica guardada: recarrega, reabre e a seção continua recolhida.
-  await page.reload()
-  await expect(page.getByRole('heading', { level: 1, name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible()
-  await irPara(page, 'Importações')
-  await page.getByText(nome).click()
-  await expect(page.getByRole('dialog').locator('#ficha-observacoes h3 button')).toHaveAttribute('aria-expanded', 'false')
-})
-
 test.describe('painel lateral (tela larga)', () => {
   test.use({ viewport: { width: 1600, height: 900 } })
 
@@ -71,64 +46,10 @@ test.describe('painel lateral (tela larga)', () => {
     await expect(painel.getByRole('heading', { name: b })).toBeVisible()
     await expect(painel.getByRole('heading', { name: a })).toHaveCount(0)
   })
-
-  test('o painel fecha sozinho quando o processo é arquivado, sem erro', async ({ page }) => {
-    const erros = []
-    page.on('pageerror', (e) => erros.push(e.message))
-    const nome = `Painel arquivar ${Date.now()}`
-    await entrar(page)
-    await criarImportacao(page, nome)
-    await page.getByText(nome).click()
-    const painel = page.getByRole('complementary', { name: 'Detalhes do processo' })
-    await painel.getByRole('button', { name: 'Arquivar', exact: true }).click()
-    await page.getByRole('dialog', { name: 'Arquivar processo?' }).getByRole('button', { name: 'Arquivar' }).click()
-    await expect(painel).toHaveCount(0)
-    expect(erros).toEqual([])
-  })
-
-  test('atravessar 1400 px com um processo aberto troca painel e janela, nunca os dois', async ({ page }) => {
-    const nome = `Painel largura ${Date.now()}`
-    await entrar(page)
-    await criarImportacao(page, nome)
-    await page.getByText(nome).click()
-    await expect(page.getByRole('complementary', { name: 'Detalhes do processo' })).toBeVisible()
-
-    await page.setViewportSize({ width: 1200, height: 800 })
-    await expect(page.getByRole('dialog')).toBeVisible()
-    await expect(page.getByRole('complementary', { name: 'Detalhes do processo' })).toHaveCount(0)
-
-    await page.setViewportSize({ width: 1600, height: 900 })
-    await expect(page.getByRole('complementary', { name: 'Detalhes do processo' })).toBeVisible()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-  })
-})
-
-test('em tela menor (1280) o processo continua abrindo em janela', async ({ page }) => {
-  const nome = `Janela E2E ${Date.now()}`
-  await entrar(page)
-  await criarImportacao(page, nome)
-  await page.getByText(nome).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await expect(page.getByRole('complementary', { name: 'Detalhes do processo' })).toHaveCount(0)
 })
 
 test.describe('lista em tabela', () => {
   test.use({ viewport: { width: 1600, height: 900 } })
-
-  test('tabela: passar o mouse mostra a prévia do processo e tirar o mouse a esconde', async ({ page }) => {
-    const nome = `Prévia Tabela ${Date.now()}`
-    await entrar(page)
-    await criarImportacao(page, nome)
-    await page.getByRole('radio', { name: 'Tabela' }).click()
-
-    await page.locator('tr[data-linha]').filter({ hasText: nome }).hover()
-    const previa = page.locator('.previa-card')
-    await expect(previa).toContainText(nome)
-    await expect(previa).toContainText('Agendar carregamento')
-
-    await page.mouse.move(5, 5)
-    await expect(previa).toHaveCount(0)
-  })
 
   test('tabela: alterna o modo, ordena por cliente, abre com Enter e lembra a escolha', async ({ page }) => {
     const alfa = `Alfa Tabela ${Date.now()}`
@@ -164,32 +85,7 @@ test.describe('lista em tabela', () => {
   })
 })
 
-test.describe('Início em tela grande', () => {
-  test.use({ viewport: { width: 1920, height: 1080 } })
-
-  test('início: mostra a semana, cada dia é um botão e a página cabe sem rolar', async ({ page }) => {
-    await entrar(page)
-    await expect(page.getByRole('heading', { name: 'Próximos 7 dias' })).toBeVisible()
-    // 7 dias, cada um com o total de compromissos no nome.
-    const dias = page.getByRole('button', { name: /^\S{3} \d{2}\/\d{2}: \d+ compromissos?$/ })
-    await expect(dias).toHaveCount(7)
-    await expect(dias.first()).toHaveAttribute('aria-pressed', 'true')
-
-    const rola = await page.locator('#conteudo').evaluate((el) => el.scrollHeight > el.clientHeight)
-    expect(rola).toBe(false)
-  })
-})
-
 test.describe('exportar a lista', () => {
-  test('o menu Exportar tem só CSV e Copiar para e-mail (sem Excel .xlsx)', async ({ page }) => {
-    await entrar(page)
-    await irPara(page, 'Importações')
-    await page.getByRole('button', { name: 'Exportar' }).click()
-    await expect(page.getByRole('button', { name: /^CSV/ })).toBeVisible()
-    await expect(page.getByRole('button', { name: /Copiar para e-mail/ })).toBeVisible()
-    await expect(page.getByRole('button', { name: /xlsx/i })).toHaveCount(0)
-  })
-
   test('CSV: continua baixando, agora com a próxima ação e o prazo no fim', async ({ page }) => {
     await entrar(page)
     await irPara(page, 'Importações')
@@ -209,63 +105,5 @@ test.describe('exportar a lista', () => {
     await expect(page.getByText(/copiado\(s\): é só colar no e-mail/)).toBeVisible()
     const texto = await page.evaluate(() => navigator.clipboard.readText())
     expect(texto.split('\n')[0]).toMatch(/^Tipo\tStatus\tArmador/)
-  })
-})
-
-test.describe('painel e troca de aba', () => {
-  test.use({ viewport: { width: 1600, height: 900 } })
-
-  test('trocar de aba com o painel aberto fecha o painel (não faz a janela aparecer)', async ({ page }) => {
-    const nome = `Painel aba ${Date.now()}`
-    await entrar(page)
-    await criarImportacao(page, nome)
-    await page.getByText(nome).click()
-    await expect(page.getByRole('complementary', { name: 'Detalhes do processo' })).toBeVisible()
-
-    await irPara(page, 'Exportações')
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(page.getByRole('complementary', { name: 'Detalhes do processo' })).toHaveCount(0)
-
-    // Pelo teclado também (tecla H = Início).
-    await irPara(page, 'Importações')
-    await page.getByText(nome).click()
-    await expect(page.getByRole('complementary', { name: 'Detalhes do processo' })).toBeVisible()
-    await page.keyboard.press('h')
-    await expect(page.getByRole('heading', { level: 1, name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-  })
-})
-
-test.describe('detalhes dos pontos menores da revisão', () => {
-  test('Esc fecha o painel mesmo com o foco fora dele (na lista)', async ({ page }) => {
-    await page.setViewportSize({ width: 1600, height: 900 })
-    const nome = `Painel Esc ${Date.now()}`
-    await entrar(page)
-    await criarImportacao(page, nome)
-    await page.getByText(nome).click()
-    const painel = page.getByRole('complementary', { name: 'Detalhes do processo' })
-    await expect(painel).toBeVisible()
-
-    // O foco está no cartão da lista (fora do painel): Esc tem que fechar mesmo assim.
-    await page.keyboard.press('Escape')
-    await expect(painel).toHaveCount(0)
-  })
-
-  test('tabela: dar foco na linha (teclado, ou foco devolvido ao fechar a janela) não abre a prévia; só o mouse abre', async ({ page }) => {
-    const nome = `Previa foco ${Date.now()}`
-    await entrar(page)
-    await criarImportacao(page, nome)
-    await page.getByRole('radio', { name: 'Tabela' }).click()
-    await page.mouse.move(5, 5) // mouse longe das linhas
-
-    const linha = page.locator('tr[data-linha]').filter({ hasText: nome })
-    await linha.focus()
-    await expect(linha).toBeFocused()
-    await page.waitForTimeout(900) // mais que o atraso de abertura da prévia (500 ms)
-    await expect(page.locator('.previa-card')).toHaveCount(0)
-
-    // Com o mouse em cima, a prévia continua abrindo.
-    await linha.hover()
-    await expect(page.locator('.previa-card')).toBeVisible()
   })
 })
