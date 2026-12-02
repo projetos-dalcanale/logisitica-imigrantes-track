@@ -14,7 +14,7 @@ import { initializeApp } from 'firebase/app'
 import { getAuth, signInWithEmailAndPassword } from 'firebase/auth'
 import { doc, getFirestore, setDoc, updateDoc } from 'firebase/firestore'
 import { montarConfigFirebase } from '../../src/lib/firebaseConfig.js'
-import { CONFIG, FRETES, PEDAGIOS, gerarArquivados, gerarProcessos } from './dados-demo.mjs'
+import { CONFIG, FRETES, gerarArquivados, gerarProcessos } from './dados-demo.mjs'
 
 // Variáveis do projeto modelo (as mesmas do `npm run dev -- --mode modelo`).
 try {
@@ -63,9 +63,6 @@ const carimbo = agora.toISOString()
 for (const [i, ficha] of FRETES.entries()) {
   await setDoc(doc(db, 'fretes', `demo-frete-${i + 1}`), { ...ficha, createdAt: carimbo, updatedAt: carimbo, updatedBy: user.email })
 }
-for (const [i, rota] of PEDAGIOS.entries()) {
-  await setDoc(doc(db, 'pedagios', `demo-pedagio-${i + 1}`), { ...rota, createdAt: carimbo, updatedAt: carimbo, updatedBy: user.email })
-}
 
-console.log(`Carga concluída: ${ativos.length + arquivados.length} processos, ${FRETES.length} fretes, ${PEDAGIOS.length} rotas de pedágio.`)
+console.log(`Carga concluída: ${ativos.length + arquivados.length} processos, ${FRETES.length} fretes.`)
 process.exit(0)
