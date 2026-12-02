@@ -9,7 +9,7 @@
 import { initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { getFirestore } from 'firebase-admin/firestore'
-import { CONFIG, FRETES, PEDAGIOS, USUARIO_EMULADOR, gerarArquivados, gerarProcessos } from './dados-demo.mjs'
+import { CONFIG, FRETES, USUARIO_EMULADOR, gerarArquivados, gerarProcessos } from './dados-demo.mjs'
 
 // Só o emulador: sem estes endereços o firebase-admin tentaria a nuvem.
 process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080'
@@ -36,9 +36,6 @@ const carimbo = agora.toISOString()
 for (const [i, ficha] of FRETES.entries()) {
   await db.doc(`fretes/demo-frete-${i + 1}`).set({ ...ficha, createdAt: carimbo, updatedAt: carimbo, updatedBy: USUARIO_EMULADOR.email })
 }
-for (const [i, rota] of PEDAGIOS.entries()) {
-  await db.doc(`pedagios/demo-pedagio-${i + 1}`).set({ ...rota, createdAt: carimbo, updatedAt: carimbo, updatedBy: USUARIO_EMULADOR.email })
-}
 
-console.log(`Carga no emulador concluída: ${processos.length} processos, ${FRETES.length} fretes, ${PEDAGIOS.length} rotas de pedágio.`)
+console.log(`Carga no emulador concluída: ${processos.length} processos, ${FRETES.length} fretes.`)
 console.log(`Entrar com  ${USUARIO_EMULADOR.email}  /  ${USUARIO_EMULADOR.senha}`)
