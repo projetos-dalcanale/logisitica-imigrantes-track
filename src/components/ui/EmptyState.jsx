@@ -21,22 +21,6 @@ function ContainerArt({ search }) {
   )
 }
 
-// Rota de pedágio: estrada tracejada entre dois pontos, com uma cancela.
-function RotaArt() {
-  return (
-    <svg viewBox="0 0 160 110" className="h-24 w-auto" fill="none">
-      <ellipse cx="80" cy="98" rx="58" ry="6" className="fill-slate-600/40" />
-      <path d="M30 78 C 60 78, 55 40, 85 40 S 120 70, 132 36" className="stroke-slate-600" strokeWidth="10" strokeLinecap="round" />
-      <path d="M30 78 C 60 78, 55 40, 85 40 S 120 70, 132 36" className="stroke-navy-800" strokeWidth="2" strokeDasharray="5 6" strokeLinecap="round" />
-      <rect x="74" y="20" width="4" height="22" rx="2" className="fill-slate-600" />
-      <rect x="76" y="20" width="30" height="5" rx="2.5" className="fill-blue-600/40" />
-      <circle cx="30" cy="78" r="7" className="fill-navy-800 stroke-slate-600" strokeWidth="2" />
-      <path d="M132 18 a10 10 0 0 1 10 10 c0 8 -10 18 -10 18 s-10 -10 -10 -18 a10 10 0 0 1 10 -10z" className="fill-blue-600/15 stroke-blue-600/60" strokeWidth="2" />
-      <circle cx="132" cy="28" r="3.5" className="fill-blue-600/60" />
-    </svg>
-  )
-}
-
 // Tabela de fretes: folha com linhas de valores e uma moeda.
 function TabelaArt() {
   return (
@@ -56,9 +40,9 @@ function TabelaArt() {
   )
 }
 
-const ARTES = { rota: RotaArt, tabela: TabelaArt }
+const ARTES = { tabela: TabelaArt }
 
-// `art`: "rota" (pedágios), "tabela" (fretes) ou o contêiner padrão.
+// `art`: "tabela" (fretes) ou o contêiner padrão.
 export default function EmptyState({ title, description, search, action, art }) {
   const Arte = (!search && ARTES[art]) || null
   return (

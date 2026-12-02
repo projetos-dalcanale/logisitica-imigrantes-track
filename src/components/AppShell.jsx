@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, ClipboardList, House, Mail, Plus, ReceiptText, Route, Search } from 'lucide-react'
+import { Archive, ClipboardList, House, Mail, Plus, ReceiptText, Search } from 'lucide-react'
 import { ExportIcon, ImportIcon } from './ui/icons'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../lib/banco'
@@ -11,11 +11,9 @@ import { useMediaQuery, usePainelLateral } from '../hooks/useMediaQuery'
 import { usePreferencia } from '../hooks/usePreferencia'
 import { useProcesses } from '../hooks/useProcesses'
 import { useFretes } from '../hooks/useFretes'
-import { usePedagios } from '../hooks/usePedagios'
 import { usePendencias } from '../hooks/usePendencias'
 import ProcessList from './ProcessList'
 import FreteList from './FreteList'
-import PedagioList from './PedagioList'
 import PendenciaList from './PendenciaList'
 import Inicio from './Inicio'
 import { saudacao } from '../lib/status'
@@ -29,7 +27,6 @@ import { IconButton } from './ui/Tooltip'
 const ProcessModal = lazy(() => import('./ProcessModal'))
 const ProcessPanel = lazy(() => import('./ProcessPanel'))
 const FreteModal = lazy(() => import('./FreteModal'))
-const PedagioModal = lazy(() => import('./PedagioModal'))
 const PendenciaModal = lazy(() => import('./PendenciaModal'))
 const NewProcessSheet = lazy(() => import('./NewProcessSheet'))
 const RegistriesModal = lazy(() => import('./RegistriesModal'))
@@ -43,16 +40,15 @@ export const TABS = [
   { value: 'archive', label: 'Arquivados', short: 'Arquivados', icon: Archive },
   { value: 'status', label: 'Status para clientes', short: 'Status', icon: Mail },
   { value: 'fretes', label: 'Fretes para CTE', short: 'Fretes CTE', icon: ReceiptText },
-  { value: 'pedagios', label: 'Rotas e Valores de Pedágio', short: 'Pedágios', icon: Route },
   // Página inicial: abre pela casinha (fora das seções da barra lateral).
   { value: 'inicio', label: 'Início', short: 'Início', icon: House },
 ]
-// A ordem de TABS (menos o Início) é a da barra lateral: os números dos atalhos (1 a 7) seguem essa ordem.
+// A ordem de TABS (menos o Início) é a da barra lateral: os números dos atalhos (1 a 6) seguem essa ordem.
 const SECTIONS = [
   { title: 'Pendências', tabs: TABS.slice(0, 1) },
   { title: 'Processos', tabs: TABS.slice(1, 4) },
   { title: 'Status', tabs: TABS.slice(4, 5) },
-  { title: 'Comercial', tabs: TABS.slice(5, 7) }, // Fretes para CTE e pedágios
+  { title: 'Comercial', tabs: TABS.slice(5, 6) }, // Fretes para CTE
 ]
 // No celular a barra inferior não comporta todas: "Status" abre pela ficha
 // do processo (botão Status) ou pela busca, e as pendências ficam para o PC.
@@ -64,7 +60,6 @@ const SUBTITULOS = {
   pendencias: 'Tarefas do dia a dia da equipe',
   status: 'Atualização de um processo por e-mail, pronta para colar',
   fretes: 'Valores e peculiaridades de cada cliente',
-  pedagios: 'Rotas e valores de pedágio por número de eixos',
 }
 
 // Abas de lista: nelas, em tela larga, o detalhe do processo abre num painel.
@@ -92,7 +87,6 @@ export default function AppShell() {
   const [arquivoDaPendencia, setArquivoDaPendencia] = useState(false)
   const { processes, loading, loadingArquivo } = useProcesses(user.uid, activeTab === 'archive' || paletteOpen || arquivoDaPendencia)
   const { fretes, loading: loadingFretes, erro: erroFretes } = useFretes()
-  const { pedagios, loading: loadingPedagios, erro: erroPedagios } = usePedagios()
   const { pendencias, loading: loadingPendencias, erro: erroPendencias } = usePendencias()
   const [openId, setOpenId] = useState(null)
   // Trocar de aba com o painel aberto fecha o painel; senão o mesmo processo
@@ -105,7 +99,6 @@ export default function AppShell() {
   const [statusProc, setStatusProc] = useState(null) // processo vindo do botão "Status" da ficha
   const [statusPedido, setStatusPedido] = useState(0)
   const [freteOpen, setFreteOpen] = useState(null) // null | 'new' | id do frete
-  const [pedagioOpen, setPedagioOpen] = useState(null) // null | 'new' | id da rota
   const [pendenciaOpen, setPendenciaOpen] = useState(null) // null | id da pendência
   const [newOpen, setNewOpen] = useState(false)
   const [registriesOpen, setRegistriesOpen] = useState(false)
@@ -113,7 +106,6 @@ export default function AppShell() {
   const searchRef = useRef(null)
   const scrollRef = useRef(null)
   const isFretes = activeTab === 'fretes'
-  const isPedagios = activeTab === 'pedagios'
   const isPendencias = activeTab === 'pendencias'
   const tab = TABS.find((t) => t.value === activeTab)
 
@@ -141,7 +133,6 @@ export default function AppShell() {
   const novo = useCallback(() => {
     const aba = activeTabRef.current
     if (aba === 'fretes') setFreteOpen('new')
-    else if (aba === 'pedagios') setPedagioOpen('new')
     else if (aba === 'pendencias') document.getElementById('pend-rapida')?.focus() // a pendência nasce no campo rápido
     else setNewOpen(true)
   }, [])
@@ -179,7 +170,7 @@ export default function AppShell() {
   }
 
   // ATALHOS DE TECLADO: Ctrl/⌘+K busca rápida, "/" filtra a lista,
-  // N novo processo (ou novo frete / nova rota / nova pendência, nas abas de Fretes, Pedágios e Pendências), 1 a 7 trocam de aba (na ordem da barra lateral).
+  // N novo processo (ou novo frete / nova pendência, nas abas de Fretes e Pendências), 1 a 6 trocam de aba (na ordem da barra lateral).
   useEffect(() => {
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -201,7 +192,7 @@ export default function AppShell() {
       } else if (e.key.toLowerCase() === 'n') {
         e.preventDefault()
         novo()
-      } else if (/^[1-7]$/.test(e.key)) {
+      } else if (/^[1-6]$/.test(e.key)) {
         setActiveTab(TABS[Number(e.key) - 1].value)
       }
     }
@@ -275,7 +266,7 @@ export default function AppShell() {
             <IconButton icon={Search} label="Buscar" shortcut="Ctrl K" className="lg:hidden" onClick={() => setPaletteOpen(true)} />
             <div className="hidden lg:block">
               <Button icon={Plus} onClick={novo}>
-                {isFretes ? 'Novo cliente' : isPedagios ? 'Nova rota' : isPendencias ? 'Nova pendência' : 'Novo processo'}
+                {isFretes ? 'Novo cliente' : isPendencias ? 'Nova pendência' : 'Novo processo'}
               </Button>
             </div>
             <div className="lg:hidden">{accountMenu}</div>
@@ -308,8 +299,6 @@ export default function AppShell() {
                   </Suspense>
                 ) : isFretes ? (
                   <FreteList fretes={fretes} loading={loadingFretes} erro={erroFretes} onOpen={setFreteOpen} onNew={() => setFreteOpen('new')} searchRef={searchRef} />
-                ) : isPedagios ? (
-                  <PedagioList pedagios={pedagios} loading={loadingPedagios} erro={erroPedagios} onOpen={setPedagioOpen} onNew={() => setPedagioOpen('new')} searchRef={searchRef} />
                 ) : isPendencias ? (
                   <PendenciaList pendencias={pendencias} loading={loadingPendencias} erro={erroPendencias} onEditar={setPendenciaOpen} onAbrirProcesso={abrirProcesso} searchRef={searchRef} />
                 ) : (
@@ -346,11 +335,6 @@ export default function AppShell() {
               onClose={() => setFreteOpen(null)}
               onSaved={setFreteOpen}
             />
-          )}
-        </AnimatePresence>
-        <AnimatePresence>
-          {(pedagioOpen === 'new' || pedagios.some((p) => p.id === pedagioOpen)) && (
-            <PedagioModal key="pedagio" rota={pedagioOpen === 'new' ? null : pedagios.find((p) => p.id === pedagioOpen)} onClose={() => setPedagioOpen(null)} />
           )}
         </AnimatePresence>
         <AnimatePresence>
