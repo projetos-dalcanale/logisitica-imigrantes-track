@@ -55,7 +55,7 @@ export default function NewProcessSheet({ uid, processes, onClose, onCreated }) 
     e.preventDefault()
     if (!form.armador) {
       setArmadorFaltando(true)
-      showToast('Selecione o armador.', 'error')
+      showToast('Selecione o armador.', 'aviso')
       return
     }
     const data = {

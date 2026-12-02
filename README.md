@@ -115,11 +115,11 @@ npm test         # testes automáticos (regras de processo, prazos, ISO 6346, n�
 npm run check    # lint + testes + build, o mesmo que o GitHub roda
 ```
 
-Todo Pull Request e todo push no `main` e no `teste` rodam a verificação **Lint, testes e build** (`.github/workflows/ci.yml`). O `main` está protegido: só aceita merge com a verificação aprovada.
+Todo Pull Request e todo push no `main` e no `teste` rodam a verificação **Lint, testes e build** (`.github/workflows/ci.yml`). Os testes de tela rodam só no Pull Request. O `main` está protegido: só aceita merge com a verificação aprovada.
 
 ### Testes de tela
 
-Abrem o app num navegador de verdade (Chromium, via Playwright), ligado ao emulador do Firebase com dados fictícios; nada toca a produção. Ficam em `e2e/` e também rodam no GitHub.
+Abrem o app num navegador de verdade (Chromium, via Playwright), ligado ao emulador do Firebase com dados fictícios; nada toca a produção. Ficam em `e2e/` e rodam no GitHub em cada Pull Request. São só os essenciais (login, processos, exportar, status e pendências): um teste novo entra aqui apenas quando a falha atrapalharia o trabalho do dia; o resto fica nos testes rápidos (`src/lib/*.test.js`).
 
 Para rodar na sua máquina, precisa do [Java](https://adoptium.net/) 21 ou superior (o emulador usa) e, só na primeira vez, baixar o navegador:
 

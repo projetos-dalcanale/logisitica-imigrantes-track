@@ -59,8 +59,7 @@ test('escolhe de quais contêineres falar e o tipo aparece ao lado do número', 
 
   // a escolha continua depois de recarregar a página (fica no rascunho)
   await page.reload()
-  await expect(page.getByRole('heading', { level: 1, name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible()
-  await page.locator('aside').getByRole('button', { name: /Status para clientes/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Status para clientes' })).toBeVisible()
   await expect(page.getByRole('checkbox', { name: "STAT 100.002-0 (20'DC)" })).toHaveAttribute('aria-checked', 'false')
 
   await page.getByRole('button', { name: 'Marcar todos' }).click()

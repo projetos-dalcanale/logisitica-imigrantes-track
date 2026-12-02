@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Archive, ClipboardList, House, Mail, Plus, ReceiptText, Search } from 'lucide-react'
 import { ExportIcon, ImportIcon } from './ui/icons'
@@ -12,10 +12,12 @@ import { usePreferencia } from '../hooks/usePreferencia'
 import { useProcesses } from '../hooks/useProcesses'
 import { useFretes } from '../hooks/useFretes'
 import { usePendencias } from '../hooks/usePendencias'
+import { useRota } from '../hooks/useRota'
 import ProcessList from './ProcessList'
 import FreteList from './FreteList'
 import PendenciaList from './PendenciaList'
 import Inicio from './Inicio'
+import { lerRota } from '../lib/rotas'
 import { saudacao } from '../lib/status'
 import Sidebar from './Sidebar'
 import BottomNav from './BottomNav'
@@ -75,7 +77,11 @@ export default function AppShell() {
   // Na saudação, só o primeiro nome, e só se a pessoa escolheu um (não o e-mail).
   const primeiroNome = nome.split(' ')[0]
   const { isDark, toggleTheme, accent, setAccent } = useTheme()
-  const [activeTab, definirAba] = useState('inicio')
+  // A tela inicial vem do endereço: recarregar volta para a mesma aba e o mesmo processo.
+  const [rotaInicial] = useState(() => lerRota(window.location.pathname, window.location.search))
+  const [activeTab, definirAba] = useState(rotaInicial.aba)
+  // Processo que veio no endereço e ainda precisa ser conferido (pode ter sido excluído ou arquivado).
+  const [pedido, setPedido] = useState(rotaInicial.processo)
   // Saudação e data do Início (atualizam a cada 5 min com o app aberto).
   const [agora, setAgora] = useState(() => new Date())
   useEffect(() => {
@@ -94,6 +100,7 @@ export default function AppShell() {
   const painelAbertoRef = useRef(false)
   const setActiveTab = useCallback((aba) => {
     if (painelAbertoRef.current) setOpenId(null)
+    setPedido(null)
     definirAba(aba)
   }, [])
   const [statusProc, setStatusProc] = useState(null) // processo vindo do botão "Status" da ficha
@@ -142,7 +149,10 @@ export default function AppShell() {
   // de outro usuário, e a regra recusa a leitura), avisa em vez de não fazer nada.
   const abrirProcesso = useCallback(
     async (id) => {
-      if (processes.some((p) => p.id === id)) return setOpenId(id)
+      if (processes.some((p) => p.id === id)) {
+        setOpenId(id)
+        return
+      }
       if (loadingArquivo) {
         try {
           if ((await getDoc(doc(db, 'processes', id))).exists()) {
@@ -154,10 +164,34 @@ export default function AppShell() {
           if (err.code !== 'permission-denied') console.error('Erro ao buscar o processo da pendência:', err)
         }
       }
-      showToast('Este processo não está na sua lista (excluído ou de outro usuário).', 'error')
+      showToast('Este processo não está na sua lista (excluído ou de outro usuário).', 'aviso')
     },
     [processes, loadingArquivo, showToast]
   )
+  // Abre o processo do endereço assim que a lista chega (uma vez por pedido,
+  // sempre com a versão atual de abrirProcesso).
+  const abrirProcessoRef = useRef(abrirProcesso)
+  useLayoutEffect(() => {
+    abrirProcessoRef.current = abrirProcesso
+  })
+  useEffect(() => {
+    if (!pedido || loading) return
+    let vale = true
+    abrirProcessoRef.current(pedido).finally(() => vale && setPedido(null))
+    return () => {
+      vale = false
+    }
+  }, [pedido, loading])
+  const irParaRota = useCallback((rota) => {
+    definirAba(rota.aba)
+    setOpenId(null)
+    setPedido(rota.processo)
+    setPaletteOpen(false)
+  }, [])
+  const formularioAberto =
+    newOpen || registriesOpen || freteOpen === 'new' || fretes.some((f) => f.id === freteOpen) || pendencias.some((p) => p.id === pendenciaOpen)
+  useRota({ aba: activeTab, processo: openId, pausado: !!pedido && !openId, travado: formularioAberto, onIr: irParaRota })
+
   useEffect(() => {
     activeTabRef.current = activeTab
     scrollRef.current?.scrollTo({ top: 0 })

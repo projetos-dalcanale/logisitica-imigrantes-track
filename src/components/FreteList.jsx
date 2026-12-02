@@ -80,8 +80,8 @@ export default function FreteList({ fretes, loading, erro, onOpen, onNew, search
       <div className="card flex gap-3 p-5 text-sm">
         <CircleAlert className="mt-0.5 size-5 shrink-0 text-yellow-500" />
         <div>
-          <p className="font-semibold text-ink">A tabela de fretes ainda não está liberada no banco de dados.</p>
-          <p className="mt-1 text-slate-400">Publique as regras atualizadas do Firestore (arquivo firestore_1.rules, trecho “fretes”) no Console do Firebase.</p>
+          <p className="font-semibold text-ink">Sua conta não tem acesso à tabela de fretes.</p>
+          <p className="mt-1 text-slate-400">Fale com o administrador do LogiTrack para liberar o acesso e depois recarregue a página.</p>
         </div>
       </div>
     )

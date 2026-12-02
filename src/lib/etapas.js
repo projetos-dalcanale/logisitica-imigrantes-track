@@ -72,6 +72,13 @@ export const etapasProcesso = (proc) => {
   return passos(proc).map((p) => ({ id: p.id, label: p.label, feitos: cts.filter(p.feita).length, total: cts.length }))
 }
 
+// Total de etapas do processo (somando os contêineres). É a conta mostrada no
+// cartão, na tabela e na ficha.
+export const contagemEtapas = (proc) => {
+  const etapas = etapasProcesso(proc)
+  return { feitas: etapas.reduce((s, e) => s + e.feitos, 0), total: etapas.reduce((s, e) => s + e.total, 0) }
+}
+
 // Etapas de UM contêiner: quantas já foram feitas e quantas existem.
 export const etapasDoContainer = (proc, ct) => {
   const lista = passos(proc)
