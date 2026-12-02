@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useDialog } from '../contexts/DialogContext'
 import { useToast } from '../contexts/ToastContext'
+import { mensagemDeErro } from '../lib/mensagens'
 import { opcoesDeProcesso, rotuloDoVinculo, validarPendencia, vinculoEscolhido } from '../lib/pendencias'
 import { atualizarPendencia, excluirPendencia } from '../lib/pendenciasDb'
 import Modal, { SheetHeader } from './ui/Modal'
@@ -28,7 +29,7 @@ function PendenciaForm({ pendencia, processes, onClose, onDelete }) {
   const salvar = async (e) => {
     e.preventDefault()
     if (erro) {
-      showToast(erro, 'error')
+      showToast(erro, 'aviso')
       return
     }
     const vinculo = vinculoEscolhido(pendencia, opcoes, escolha)
@@ -38,7 +39,7 @@ function PendenciaForm({ pendencia, processes, onClose, onDelete }) {
       onClose()
     } catch (err) {
       console.error('Erro ao salvar pendência:', err)
-      showToast(err.code === 'permission-denied' ? 'Sem permissão: atualize as regras do Firestore (coleção pendencias).' : 'Não foi possível salvar a pendência.', 'error')
+      showToast(mensagemDeErro('salvar a pendência', err), 'error')
       setSaving(false)
     }
   }

@@ -35,7 +35,7 @@ export default function RegistriesModal({ onClose }) {
     if (raw === null) return
     const novoNome = raw.trim().slice(0, 150)
     if (novoNome === nomeAntigo) return
-    if (lista.includes(novoNome)) return showToast(`Já existe um item chamado "${novoNome}".`, 'error')
+    if (lista.includes(novoNome)) return showToast(`Já existe um item chamado "${novoNome}".`, 'aviso')
     await writeList(cat, sortPt(lista.map((n) => (n === nomeAntigo ? novoNome : n))))
     showToast(`"${nomeAntigo}" renomeado para "${novoNome}".`)
   }

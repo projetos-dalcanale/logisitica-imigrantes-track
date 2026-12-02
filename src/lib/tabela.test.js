@@ -20,7 +20,8 @@ const ids = (linhas) => linhas.map((l) => l.id)
 
 describe('colunas da tabela', () => {
   it('lista as colunas na ordem da tela', () => {
-    expect(COLUNAS.map((c) => c.id)).toEqual(['cliente', 'documento', 'conteiner', 'armador', 'transporte', 'etapas', 'acao', 'prazo'])
+    expect(COLUNAS.map((c) => c.id)).toEqual(['cliente', 'documento', 'conteiner', 'transporte', 'etapas', 'acao', 'prazo'])
+    expect(COLUNAS.find((c) => c.id === 'documento').segunda.id).toBe('armador') // segunda linha, ainda ordenável
     expect(COLUNAS.every((c) => c.ordenavel && c.label)).toBe(true)
   })
 })

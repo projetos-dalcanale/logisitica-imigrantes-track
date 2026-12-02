@@ -4,10 +4,11 @@ import { Archive, ArchiveRestore, CirclePlus, FileText, Mail } from 'lucide-reac
 import { ExportIcon, ImportIcon } from '../ui/icons'
 import { useToast } from '../../contexts/ToastContext'
 import { useDialog } from '../../contexts/DialogContext'
-import { draftAlertConfig, ehCargaSolta, formatarDataHoraCurta, formatarPlacas, getDraftDeadlineInfo, getProcessProgress, temPlacasAntigas, transportePorContainer } from '../../lib/processos'
-import { ordenarContainers } from '../../lib/etapas'
+import { draftAlertConfig, ehCargaSolta, formatarDataHoraCurta, formatarPlacas, getDraftDeadlineInfo, temPlacasAntigas, transportePorContainer } from '../../lib/processos'
+import { contagemEtapas, ordenarContainers } from '../../lib/etapas'
 import { adicionarContainer, atualizarProcesso, excluirProcesso } from '../../lib/processActions'
 import { exportarProcessoPDF } from '../../lib/exportar'
+import { mensagemDeErro } from '../../lib/mensagens'
 import { secoesDaFicha } from '../../lib/ficha'
 import AutoSaveInput from '../AutoSaveInput'
 import { DraftIcon } from '../ProcessCard'
@@ -43,7 +44,8 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
   // Na ordem das datas de agendamento (só na tela; o gravado não muda).
   const containers = ordenarContainers(proc)
   const draftInfo = getDraftDeadlineInfo(proc)
-  const progress = getProcessProgress(proc)
+  const { feitas, total } = contagemEtapas(proc)
+  const progress = total ? (feitas / total) * 100 : 0
   const title = isImport ? proc.importador || 'Processo de importação' : proc.exportador || 'Processo de exportação'
   const saveProcField = (field) => (v) => atualizarProcesso(proc.id, { [field]: v })
   const secoes = secoesDaFicha(proc)
@@ -71,7 +73,7 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
         showToast('Processo excluído.')
       } catch (error) {
         console.error('Erro ao excluir:', error)
-        showToast('Não foi possível excluir. Verifique as regras de segurança do Firestore.', 'error')
+        showToast(mensagemDeErro('excluir o processo', error), 'error')
       }
     }, 700)
   }
@@ -102,7 +104,7 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
                     transition={{ type: 'spring', stiffness: 120, damping: 22 }}
                   />
                 </div>
-                <span className="text-xs font-medium tabular-nums text-slate-400">{progress}%</span>
+                <span className="text-xs font-medium tabular-nums text-slate-400">{total ? `${feitas} de ${total} etapas` : 'Sem etapas'}</span>
               </div>
             </div>
 

@@ -77,10 +77,19 @@ test.describe('lista em tabela', () => {
     await page.keyboard.press('Enter')
     await expect(page.getByRole('complementary', { name: 'Detalhes do processo' }).getByRole('heading', { name: alfa })).toBeVisible()
 
-    // A escolha do modo fica guardada.
+    // Recarregar volta para a mesma aba, com o mesmo processo aberto e o modo guardado.
     await page.reload()
+    const painel = page.getByRole('complementary', { name: 'Detalhes do processo' })
+    await expect(painel.getByRole('heading', { name: alfa })).toBeVisible()
+
+    // Voltar fecha o processo e depois volta de aba, sem sair do app.
+    await page.goBack()
+    await expect(painel).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'Importações' })).toBeVisible()
+    await page.goBack()
     await expect(page.getByRole('heading', { level: 1, name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible()
-    await irPara(page, 'Importações')
+    await page.goForward()
+    await expect(page.getByRole('heading', { level: 1, name: 'Importações' })).toBeVisible()
     await expect(page.getByRole('radio', { name: 'Tabela' })).toHaveAttribute('aria-checked', 'true')
   })
 })

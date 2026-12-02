@@ -5,6 +5,7 @@ import { CircleMinus, CirclePlus } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useDialog } from '../contexts/DialogContext'
 import { useToast } from '../contexts/ToastContext'
+import { mensagemDeErro } from '../lib/mensagens'
 import { CAMPOS_PADRAO, TIPOS_CAMPO, atualizarFrete, criarFrete, excluirFrete, formatarValor, novaFicha } from '../lib/fretes'
 import { formatarDataHora } from '../lib/processos'
 import Modal, { SheetHeader } from './ui/Modal'
@@ -111,7 +112,7 @@ function FreteForm({ inicial, fretes, onCancel, onSaved }) {
       onSaved(id)
     } catch (err) {
       console.error('Erro ao salvar frete:', err)
-      showToast(err.code === 'permission-denied' ? 'Sem permissão: atualize as regras do Firestore (coleção fretes).' : 'Não foi possível salvar o frete.', 'error')
+      showToast(mensagemDeErro('salvar o frete', err), 'error')
       setSaving(false)
     }
   }

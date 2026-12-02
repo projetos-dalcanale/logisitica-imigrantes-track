@@ -6,6 +6,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { CircleAlert, GripVertical, Link2, Plus, X } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
+import { mensagemDeErro } from '../lib/mensagens'
 import { agendaPendencias, blocosPorDia, diaLocal, quandoDia, reordenarDia, validarPendencia } from '../lib/pendencias'
 import { criarPendencia, marcarFeita, salvarOrdem } from '../lib/pendenciasDb'
 import Button from './ui/Button'
@@ -74,7 +75,7 @@ function AdicaoRapida({ now }) {
     const data = diaEscolhido ?? diaLocal()
     const erro = validarPendencia({ titulo, data })
     if (erro) {
-      if (titulo.trim()) showToast(erro, 'error')
+      if (titulo.trim()) showToast(erro, 'aviso')
       return
     }
     // O campo esvazia antes de gravar: um segundo Enter já não acha texto e não
@@ -86,7 +87,7 @@ function AdicaoRapida({ now }) {
     } catch (err) {
       console.error('Erro ao criar pendência:', err)
       setTitulo((atual) => atual || titulo) // devolve o texto para tentar de novo
-      showToast(err.code === 'permission-denied' ? 'Sem permissão: atualize as regras do Firestore (coleção pendencias).' : 'Não foi possível criar a pendência.', 'error')
+      showToast(mensagemDeErro('criar a pendência', err), 'error')
     }
   }
 
@@ -125,7 +126,7 @@ function Linha({ item, atrasada, now, onEditar, onAbrirProcesso, alca, innerRef,
       await marcarFeita(item.id, feito, user.email)
     } catch (err) {
       console.error('Erro ao atualizar pendência:', err)
-      showToast('Não foi possível atualizar a pendência.', 'error')
+      showToast(mensagemDeErro('atualizar a pendência', err), 'error')
     }
   }
   return (
@@ -204,8 +205,8 @@ export default function PendenciaList({ pendencias, loading, erro, onEditar, onA
       <div className="card flex gap-3 p-5 text-sm">
         <CircleAlert className="mt-0.5 size-5 shrink-0 text-yellow-500" />
         <div>
-          <p className="font-semibold text-ink">As pendências ainda não estão liberadas no banco de dados.</p>
-          <p className="mt-1 text-slate-400">Publique as regras atualizadas do Firestore (arquivo firestore_1.rules, trecho “pendencias”) no Console do Firebase.</p>
+          <p className="font-semibold text-ink">Sua conta não tem acesso às pendências.</p>
+          <p className="mt-1 text-slate-400">Fale com o administrador do LogiTrack para liberar o acesso e depois recarregue a página.</p>
         </div>
       </div>
     )
