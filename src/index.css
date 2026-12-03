@@ -330,6 +330,7 @@ button:focus-visible, a:focus-visible, [role="checkbox"]:focus-visible, [role="t
    coisa visível na impressão, em preto no branco (independe do tema). */
 #print-area { display: none; }
 @media print {
+  html, body { background: #fff !important; color-scheme: light !important; }
   body * { visibility: hidden; }
   #print-area, #print-area * { visibility: visible; }
   #print-area {
