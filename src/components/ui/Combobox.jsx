@@ -52,7 +52,7 @@ export default function Combobox({
         >
           <span className={`truncate ${plain ? (value ? 'text-slate-400' : 'text-slate-500') : value ? 'text-ink' : 'text-slate-500'}`}>
             {value || placeholder}
-            {foraDaLista && <span className="ml-1.5 text-[11px] text-yellow-500">(não cadastrado)</span>}
+            {foraDaLista && <span className="ml-1.5 text-[12px] text-yellow-500">(não cadastrado)</span>}
           </span>
           {plain ? (
             <ChevronsUpDown className="size-3.5 shrink-0 text-slate-500" />
@@ -95,14 +95,14 @@ export default function Combobox({
                   className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm text-ink"
                 >
                   <span className="truncate">{opt}</span>
-                  {opt === value && <Check className="size-4 shrink-0 text-blue-500" strokeWidth={2.5} />}
+                  {opt === value && <Check className="size-4 shrink-0 text-ink" strokeWidth={2.5} />}
                 </Command.Item>
               ))}
               {onCreate && term && !exists && (
                 <Command.Item
                   value={`__criar__ ${term}`}
                   onSelect={create}
-                  className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-blue-500"
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink"
                 >
                   <Plus className="size-4" strokeWidth={2.5} /> {createLabel} “{term}”
                 </Command.Item>

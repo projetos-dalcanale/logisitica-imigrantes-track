@@ -1,6 +1,6 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, ClipboardList, House, Mail, Plus, ReceiptText, Route, Search } from 'lucide-react'
+import { Archive, ClipboardList, House, Mail, Plus, ReceiptText, Search } from 'lucide-react'
 import { ExportIcon, ImportIcon } from './ui/icons'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../lib/banco'
@@ -11,16 +11,18 @@ import { useMediaQuery, usePainelLateral } from '../hooks/useMediaQuery'
 import { usePreferencia } from '../hooks/usePreferencia'
 import { useProcesses } from '../hooks/useProcesses'
 import { useFretes } from '../hooks/useFretes'
-import { usePedagios } from '../hooks/usePedagios'
 import { usePendencias } from '../hooks/usePendencias'
+import { useRota } from '../hooks/useRota'
 import ProcessList from './ProcessList'
 import FreteList from './FreteList'
-import PedagioList from './PedagioList'
 import PendenciaList from './PendenciaList'
 import Inicio from './Inicio'
-import { saudacao } from '../lib/status'
+import { lerRota } from '../lib/rotas'
+import { dadosDoProcesso, saudacao } from '../lib/status'
+import { tituloDaAba } from '../lib/titulo'
 import Sidebar from './Sidebar'
 import BottomNav from './BottomNav'
+import FaixaAvisos from './FaixaAvisos'
 import AccountMenu, { Avatar } from './AccountMenu'
 import Button from './ui/Button'
 import { IconButton } from './ui/Tooltip'
@@ -29,7 +31,6 @@ import { IconButton } from './ui/Tooltip'
 const ProcessModal = lazy(() => import('./ProcessModal'))
 const ProcessPanel = lazy(() => import('./ProcessPanel'))
 const FreteModal = lazy(() => import('./FreteModal'))
-const PedagioModal = lazy(() => import('./PedagioModal'))
 const PendenciaModal = lazy(() => import('./PendenciaModal'))
 const NewProcessSheet = lazy(() => import('./NewProcessSheet'))
 const RegistriesModal = lazy(() => import('./RegistriesModal'))
@@ -43,16 +44,15 @@ export const TABS = [
   { value: 'archive', label: 'Arquivados', short: 'Arquivados', icon: Archive },
   { value: 'status', label: 'Status para clientes', short: 'Status', icon: Mail },
   { value: 'fretes', label: 'Fretes para CTE', short: 'Fretes CTE', icon: ReceiptText },
-  { value: 'pedagios', label: 'Rotas e Valores de Pedágio', short: 'Pedágios', icon: Route },
-  // Página inicial: abre pela casinha (fora das seções da barra lateral).
+  // Página inicial: primeiro item da barra lateral (atalho H).
   { value: 'inicio', label: 'Início', short: 'Início', icon: House },
 ]
-// A ordem de TABS (menos o Início) é a da barra lateral: os números dos atalhos (1 a 7) seguem essa ordem.
+// A ordem de TABS (menos o Início) é a da barra lateral: os números dos atalhos (1 a 6) seguem essa ordem.
+const ATALHOS = Object.fromEntries(TABS.map((t, i) => [t.value, t.value === 'inicio' ? 'H' : i + 1]))
 const SECTIONS = [
-  { title: 'Pendências', tabs: TABS.slice(0, 1) },
+  { title: '', tabs: [TABS[6], TABS[0]] }, // Início e Pendências
   { title: 'Processos', tabs: TABS.slice(1, 4) },
-  { title: 'Status', tabs: TABS.slice(4, 5) },
-  { title: 'Comercial', tabs: TABS.slice(5, 7) }, // Fretes para CTE e pedágios
+  { title: 'Clientes', tabs: TABS.slice(4, 6) },
 ]
 // No celular a barra inferior não comporta todas: "Status" abre pela ficha
 // do processo (botão Status) ou pela busca, e as pendências ficam para o PC.
@@ -64,11 +64,12 @@ const SUBTITULOS = {
   pendencias: 'Tarefas do dia a dia da equipe',
   status: 'Atualização de um processo por e-mail, pronta para colar',
   fretes: 'Valores e peculiaridades de cada cliente',
-  pedagios: 'Rotas e valores de pedágio por número de eixos',
 }
 
 // Abas de lista: nelas, em tela larga, o detalhe do processo abre num painel.
 const ABAS_DE_LISTA = ['import', 'export', 'archive']
+// Abas sem botão no topo: em Pendências o "Adicionar" já está na tela, e Status e Arquivados não criam nada.
+const ABAS_SEM_BOTAO = ['pendencias', 'status', 'archive']
 
 const isTyping = (el) => el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
 
@@ -80,7 +81,11 @@ export default function AppShell() {
   // Na saudação, só o primeiro nome, e só se a pessoa escolheu um (não o e-mail).
   const primeiroNome = nome.split(' ')[0]
   const { isDark, toggleTheme, accent, setAccent } = useTheme()
-  const [activeTab, definirAba] = useState('inicio')
+  // A tela inicial vem do endereço: recarregar volta para a mesma aba e o mesmo processo.
+  const [rotaInicial] = useState(() => lerRota(window.location.pathname, window.location.search))
+  const [activeTab, definirAba] = useState(rotaInicial.aba)
+  // Processo que veio no endereço e ainda precisa ser conferido (pode ter sido excluído ou arquivado).
+  const [pedido, setPedido] = useState(rotaInicial.processo)
   // Saudação e data do Início (atualizam a cada 5 min com o app aberto).
   const [agora, setAgora] = useState(() => new Date())
   useEffect(() => {
@@ -92,7 +97,6 @@ export default function AppShell() {
   const [arquivoDaPendencia, setArquivoDaPendencia] = useState(false)
   const { processes, loading, loadingArquivo } = useProcesses(user.uid, activeTab === 'archive' || paletteOpen || arquivoDaPendencia)
   const { fretes, loading: loadingFretes, erro: erroFretes } = useFretes()
-  const { pedagios, loading: loadingPedagios, erro: erroPedagios } = usePedagios()
   const { pendencias, loading: loadingPendencias, erro: erroPendencias } = usePendencias()
   const [openId, setOpenId] = useState(null)
   // Trocar de aba com o painel aberto fecha o painel; senão o mesmo processo
@@ -100,20 +104,20 @@ export default function AppShell() {
   const painelAbertoRef = useRef(false)
   const setActiveTab = useCallback((aba) => {
     if (painelAbertoRef.current) setOpenId(null)
+    setPedido(null)
     definirAba(aba)
   }, [])
   const [statusProc, setStatusProc] = useState(null) // processo vindo do botão "Status" da ficha
   const [statusPedido, setStatusPedido] = useState(0)
   const [freteOpen, setFreteOpen] = useState(null) // null | 'new' | id do frete
-  const [pedagioOpen, setPedagioOpen] = useState(null) // null | 'new' | id da rota
   const [pendenciaOpen, setPendenciaOpen] = useState(null) // null | id da pendência
   const [newOpen, setNewOpen] = useState(false)
+  const [criados, setCriados] = useState(0) // processo novo: a lista recomeça sem busca nem filtro, para ele aparecer
   const [registriesOpen, setRegistriesOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const searchRef = useRef(null)
   const scrollRef = useRef(null)
   const isFretes = activeTab === 'fretes'
-  const isPedagios = activeTab === 'pedagios'
   const isPendencias = activeTab === 'pendencias'
   const tab = TABS.find((t) => t.value === activeTab)
 
@@ -137,11 +141,18 @@ export default function AppShell() {
   // Sempre a versão mais recente do Firestore; some sozinho se for excluído.
   const openProc = processes.find((p) => p.id === openId)
 
+  // Nome na aba do navegador: a tela ou o cliente do processo aberto.
+  const tituloNavegador = tituloDaAba(tab.label, openProc && dadosDoProcesso(openProc).cliente)
+  useEffect(() => {
+    document.title = tituloNavegador
+  }, [tituloNavegador])
+  // Ao sair da conta, a tela de login volta ao nome completo.
+  useEffect(() => () => void (document.title = tituloDaAba()), [])
+
   const activeTabRef = useRef(activeTab)
   const novo = useCallback(() => {
     const aba = activeTabRef.current
     if (aba === 'fretes') setFreteOpen('new')
-    else if (aba === 'pedagios') setPedagioOpen('new')
     else if (aba === 'pendencias') document.getElementById('pend-rapida')?.focus() // a pendência nasce no campo rápido
     else setNewOpen(true)
   }, [])
@@ -151,7 +162,10 @@ export default function AppShell() {
   // de outro usuário, e a regra recusa a leitura), avisa em vez de não fazer nada.
   const abrirProcesso = useCallback(
     async (id) => {
-      if (processes.some((p) => p.id === id)) return setOpenId(id)
+      if (processes.some((p) => p.id === id)) {
+        setOpenId(id)
+        return
+      }
       if (loadingArquivo) {
         try {
           if ((await getDoc(doc(db, 'processes', id))).exists()) {
@@ -163,23 +177,48 @@ export default function AppShell() {
           if (err.code !== 'permission-denied') console.error('Erro ao buscar o processo da pendência:', err)
         }
       }
-      showToast('Este processo não está na sua lista (excluído ou de outro usuário).', 'error')
+      showToast('Este processo não está na sua lista (excluído ou de outro usuário).', 'aviso')
     },
     [processes, loadingArquivo, showToast]
   )
+  // Abre o processo do endereço assim que a lista chega (uma vez por pedido,
+  // sempre com a versão atual de abrirProcesso).
+  const abrirProcessoRef = useRef(abrirProcesso)
+  useLayoutEffect(() => {
+    abrirProcessoRef.current = abrirProcesso
+  })
+  useEffect(() => {
+    if (!pedido || loading) return
+    let vale = true
+    abrirProcessoRef.current(pedido).finally(() => vale && setPedido(null))
+    return () => {
+      vale = false
+    }
+  }, [pedido, loading])
+  const irParaRota = useCallback((rota) => {
+    definirAba(rota.aba)
+    setOpenId(null)
+    setPedido(rota.processo)
+    setPaletteOpen(false)
+  }, [])
+  const formularioAberto =
+    newOpen || registriesOpen || freteOpen === 'new' || fretes.some((f) => f.id === freteOpen) || pendencias.some((p) => p.id === pendenciaOpen)
+  useRota({ aba: activeTab, processo: openId, pausado: !!pedido && !openId, travado: formularioAberto, onIr: irParaRota })
+
   useEffect(() => {
     activeTabRef.current = activeTab
     scrollRef.current?.scrollTo({ top: 0 })
   }, [activeTab])
 
-  // Só os processos em andamento mostram contagem; as demais abas são de consulta.
+  // O que está em aberto mostra contagem; as demais abas são de consulta.
   const counts = {
+    pendencias: pendencias.filter((p) => !p.feito).length,
     import: processes.filter((p) => p.status === 'active' && p.type === 'import').length,
     export: processes.filter((p) => p.status === 'active' && p.type === 'export').length,
   }
 
   // ATALHOS DE TECLADO: Ctrl/⌘+K busca rápida, "/" filtra a lista,
-  // N novo processo (ou novo frete / nova rota / nova pendência, nas abas de Fretes, Pedágios e Pendências), 1 a 7 trocam de aba (na ordem da barra lateral).
+  // N novo processo (ou novo frete / nova pendência, nas abas de Fretes e Pendências), 1 a 6 trocam de aba (na ordem da barra lateral).
   useEffect(() => {
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -201,7 +240,7 @@ export default function AppShell() {
       } else if (e.key.toLowerCase() === 'n') {
         e.preventDefault()
         novo()
-      } else if (/^[1-7]$/.test(e.key)) {
+      } else if (/^[1-6]$/.test(e.key)) {
         setActiveTab(TABS[Number(e.key) - 1].value)
       }
     }
@@ -232,7 +271,7 @@ export default function AppShell() {
   )
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-navy-900">
+    <div className="flex h-dvh flex-col overflow-hidden bg-navy-900">
       {/* Teclado: o primeiro Tab oferece pular direto para o conteúdo. */}
       <a
         href="#conteudo"
@@ -240,12 +279,14 @@ export default function AppShell() {
       >
         Pular para o conteúdo
       </a>
+      <FaixaAvisos />
+      <div className="flex min-h-0 flex-1">
       <Sidebar
         sections={SECTIONS}
+        atalhos={ATALHOS}
         active={activeTab}
         counts={counts}
         onChange={setActiveTab}
-        onHome={() => setActiveTab('inicio')}
         onSearch={() => setPaletteOpen(true)}
         isDark={isDark}
         onToggleTheme={toggleTheme}
@@ -258,7 +299,7 @@ export default function AppShell() {
       <main className="relative flex min-w-0 flex-1 flex-col">
         {/* Barra de ferramentas: ganha material e título compacto ao rolar */}
         <header
-          className={`absolute inset-x-0 top-0 z-30 flex h-12 items-center gap-2 px-3 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow] duration-200 sm:px-5 lg:h-14 lg:px-8 ${scrolled ? 'material-thin hairline-b' : ''}`}
+          className={`absolute inset-x-0 top-0 z-30 flex h-12 items-center gap-2 px-3 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow] duration-200 sm:px-5 lg:right-2.5 lg:h-[72px] lg:px-[max(2.5rem,calc((100%-1610px)/2+2.5rem))] ${scrolled ? 'material-thin hairline-b' : ''}`}
         >
           <div className="flex flex-1 items-center gap-2">
             <IconButton icon={House} label="Início" shortcut="H" className="lg:hidden" onClick={() => setActiveTab('inicio')} />
@@ -273,19 +314,21 @@ export default function AppShell() {
           </motion.h2>
           <div className="flex flex-1 items-center justify-end gap-1.5">
             <IconButton icon={Search} label="Buscar" shortcut="Ctrl K" className="lg:hidden" onClick={() => setPaletteOpen(true)} />
-            <div className="hidden lg:block">
-              <Button icon={Plus} onClick={novo}>
-                {isFretes ? 'Novo cliente' : isPedagios ? 'Nova rota' : isPendencias ? 'Nova pendência' : 'Novo processo'}
-              </Button>
-            </div>
+            {!ABAS_SEM_BOTAO.includes(activeTab) && (
+              <div className="hidden lg:block">
+                <Button icon={Plus} onClick={novo}>
+                  {isFretes ? 'Novo cliente' : 'Novo processo'}
+                </Button>
+              </div>
+            )}
             <div className="lg:hidden">{accountMenu}</div>
           </div>
         </header>
 
-        <div ref={scrollRef} id="conteudo" tabIndex={-1} onScroll={onScroll} className="custom-scrollbar flex-1 overflow-y-auto outline-none">
-          <div className={`mx-auto w-full ${tabela || activeTab === 'inicio' ? 'max-w-[1600px]' : 'max-w-5xl'} px-4 pb-32 pt-[calc(env(safe-area-inset-top)+3.5rem)] sm:px-6 lg:px-10 lg:pb-12 lg:pt-16`}>
-            <div className="mb-6">
-              <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.025em] text-ink lg:text-[34px]">
+        <div ref={scrollRef} id="conteudo" tabIndex={-1} onScroll={onScroll} className="custom-scrollbar flex-1 overflow-y-auto outline-none lg:[scrollbar-gutter:stable]">
+          <div className="mx-auto w-full max-w-[1600px] px-4 pb-32 pt-[calc(env(safe-area-inset-top)+3.5rem)] sm:px-6 lg:px-10 lg:pb-12 lg:pt-5">
+            <div className="mb-5 lg:pr-48">
+              <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.025em] text-ink lg:text-[28px]">
                 {activeTab === 'inicio' ? (primeiroNome ? `${saudacao(agora)}, ${primeiroNome}` : saudacao(agora)) : tab.label}
               </h1>
               <p className="mt-0.5 text-[15px] text-slate-400 first-letter:uppercase">
@@ -308,12 +351,10 @@ export default function AppShell() {
                   </Suspense>
                 ) : isFretes ? (
                   <FreteList fretes={fretes} loading={loadingFretes} erro={erroFretes} onOpen={setFreteOpen} onNew={() => setFreteOpen('new')} searchRef={searchRef} />
-                ) : isPedagios ? (
-                  <PedagioList pedagios={pedagios} loading={loadingPedagios} erro={erroPedagios} onOpen={setPedagioOpen} onNew={() => setPedagioOpen('new')} searchRef={searchRef} />
                 ) : isPendencias ? (
                   <PendenciaList pendencias={pendencias} loading={loadingPendencias} erro={erroPendencias} onEditar={setPendenciaOpen} onAbrirProcesso={abrirProcesso} searchRef={searchRef} />
                 ) : (
-                  <ProcessList processes={processes} loading={activeTab === 'archive' ? loadingArquivo : loading} tab={activeTab} onOpen={setOpenId} searchRef={searchRef} onNew={novo} selecionadoId={painel ? openId : null} tabela={tabela} modo={modoLista} onModo={setModoLista} />
+                  <ProcessList key={criados} processes={processes} loading={activeTab === 'archive' ? loadingArquivo : loading} tab={activeTab} onOpen={setOpenId} searchRef={searchRef} onNew={novo} selecionadoId={painel ? openId : null} tabela={tabela} modo={modoLista} onModo={setModoLista} />
                 )}
               </motion.div>
             </AnimatePresence>
@@ -327,6 +368,7 @@ export default function AppShell() {
           {painel && openProc && <ProcessPanel key="painel" proc={openProc} processes={processes} onClose={closeProcess} onEnviarStatus={enviarStatus} />}
         </AnimatePresence>
       </Suspense>
+      </div>
       </div>
 
       <BottomNav tabs={TABS_CELULAR} counts={counts} active={activeTab} onChange={setActiveTab} onNew={novo} />
@@ -349,11 +391,6 @@ export default function AppShell() {
           )}
         </AnimatePresence>
         <AnimatePresence>
-          {(pedagioOpen === 'new' || pedagios.some((p) => p.id === pedagioOpen)) && (
-            <PedagioModal key="pedagio" rota={pedagioOpen === 'new' ? null : pedagios.find((p) => p.id === pedagioOpen)} onClose={() => setPedagioOpen(null)} />
-          )}
-        </AnimatePresence>
-        <AnimatePresence>
           {pendencias.some((p) => p.id === pendenciaOpen) && (
             <PendenciaModal key="pendencia" pendencia={pendencias.find((p) => p.id === pendenciaOpen)} processes={processes} onClose={() => setPendenciaOpen(null)} />
           )}
@@ -367,6 +404,7 @@ export default function AppShell() {
               onClose={() => setNewOpen(false)}
               onCreated={(type) => {
                 setNewOpen(false)
+                setCriados((n) => n + 1)
                 setActiveTab(type) // mostra a aba onde o processo novo aparece
               }}
             />

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Command } from 'cmdk'
-import { Check, ChevronDown, Copy, Download, Image as ImageIcon, Plus, Search, Type } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Copy, Download, Image as ImageIcon, Plus, Search, Type } from 'lucide-react'
 import { ExportIcon, ImportIcon } from './ui/icons'
 import { useToast } from '../contexts/ToastContext'
+import { processosRecentes } from '../lib/recentes'
 import { comContainers, dadosDoProcesso, montarStatus, rotuloContainer } from '../lib/status'
 import { agendamentosDosContainers, caixasDePrevisao, dadosDosContainers, desenharStatus, filtrosDeAgendamento, gradeDeAgendamentos, htmlDaImagem, imagemDoCanvas, imagemReduzida, opcoesDeStatus, rotuloDaUnidade } from '../lib/statusImagem'
 import Button from './ui/Button'
@@ -59,6 +60,59 @@ const resumoDoc = (proc) => {
   return [documento && `${documento.rotulo} ${documento.numero}`, containers.join(', ')].filter(Boolean).join(' · ')
 }
 
+// Uma linha de processo: ícone do tipo, cliente e documento/contêineres.
+function ResumoProcesso({ proc }) {
+  const Icon = proc.type === 'import' ? ImportIcon : ExportIcon
+  return (
+    <>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-500/10 text-ink">
+        <Icon className="size-4" strokeWidth={2.25} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-ink">{dadosDoProcesso(proc).cliente || 'Sem nome'}</span>
+        <span className="block truncate text-xs text-slate-500">{resumoDoc(proc) || '—'}</span>
+      </span>
+    </>
+  )
+}
+
+// Tela sem processo: os últimos criados, a um clique.
+function ProcessosRecentes({ processos, onEscolher }) {
+  return (
+    <div className="card overflow-hidden">
+      <div className="px-5 pb-3 pt-5">
+        <h3 className="text-[15px] font-semibold text-ink">Comece por um processo recente</h3>
+        <p className="mt-0.5 text-[13px] text-slate-500">Ou procure qualquer outro no campo “Processo”. A imagem aparece aqui.</p>
+      </div>
+      <div className="divide-y divide-slate-700/80 border-t border-slate-700/80">
+        {processos.map((p) => (
+          <button key={p.id} type="button" onClick={() => onEscolher(p.id)} className="flex w-full items-center gap-3 px-5 py-2.5 text-left transition-colors hover:bg-navy-700/40">
+            <ResumoProcesso proc={p} />
+            <ChevronRight className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// Processo escolhido, situação ainda não: a imagem deste processo, apagada, só
+// para mostrar como vai ficar (não dá para copiar).
+function Amostra({ proc, opcao, fontesProntas }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (ref.current) desenharStatus(ref.current, { proc, titulo: opcao.titulo, detalhes: '', etapa: opcao.etapa, tabela: !!opcao.tabela, grade: null, destaque: [] })
+  }, [proc, opcao, fontesProntas])
+  return (
+    <div className="relative rounded-card bg-navy-700/40 p-3 sm:p-4">
+      <canvas ref={ref} aria-hidden="true" className="mx-auto block h-auto w-full max-w-[720px] opacity-30" />
+      <p className="absolute inset-x-0 top-1/2 mx-auto w-max max-w-[90%] -translate-y-1/2 rounded-full bg-navy-800 px-4 py-2 text-center text-sm font-medium text-ink shadow-lift">
+        Escolha a situação para montar a imagem
+      </p>
+    </div>
+  )
+}
+
 // Seleção do processo com busca por cliente, documento ou contêiner.
 function EscolherProcesso({ processos, valor, onChange }) {
   const [aberto, setAberto] = useState(false)
@@ -70,7 +124,7 @@ function EscolherProcesso({ processos, valor, onChange }) {
           {atual ? (
             <span className="min-w-0">
               <span className="block truncate font-medium text-ink">{dadosDoProcesso(atual).cliente || 'Sem nome'}</span>
-              <span className="block truncate text-[12.5px] text-slate-400">{resumoDoc(atual) || '—'}</span>
+              <span className="block truncate text-[13px] text-slate-400">{resumoDoc(atual) || '—'}</span>
             </span>
           ) : (
             <span className="text-slate-500">Selecione o processo</span>
@@ -94,7 +148,6 @@ function EscolherProcesso({ processos, valor, onChange }) {
               <Command.Empty className="py-6 text-center text-sm text-slate-500">Nenhum processo encontrado.</Command.Empty>
               {processos.map((p) => {
                 const { cliente } = dadosDoProcesso(p)
-                const Icon = p.type === 'import' ? ImportIcon : ExportIcon
                 return (
                   <Command.Item
                     key={p.id}
@@ -105,14 +158,8 @@ function EscolherProcesso({ processos, valor, onChange }) {
                     }}
                     className="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5"
                   >
-                    <span className="cmdk-icon flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-500">
-                      <Icon className="size-4" strokeWidth={2.25} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-ink">{cliente || 'Sem nome'}</span>
-                      <span className="block truncate text-xs text-slate-500">{resumoDoc(p) || '—'}</span>
-                    </span>
-                    {p.id === valor && <Check className="size-4 shrink-0 text-blue-500" strokeWidth={2.6} />}
+                    <ResumoProcesso proc={p} />
+                    {p.id === valor && <Check className="size-4 shrink-0 text-ink" strokeWidth={2.6} />}
                   </Command.Item>
                 )
               })}
@@ -326,7 +373,7 @@ export default function StatusClientes({ processes, loading, procInicial }) {
             <div className="mb-1 flex items-baseline justify-between gap-3">
               <label className="label !mb-0">Contêineres do status</label>
               {escolhidos.length < todosIds.length && (
-                <button type="button" className="text-[13px] text-blue-500 hover:text-blue-400" onClick={() => setCtIds(null)}>
+                <button type="button" className="text-[13px] font-medium text-slate-400 hover:text-ink" onClick={() => setCtIds(null)}>
                   Marcar todos
                 </button>
               )}
@@ -341,7 +388,7 @@ export default function StatusClientes({ processes, loading, procInicial }) {
                     role="checkbox"
                     aria-checked={marcado}
                     onClick={() => alternarContainer(ct.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${marcado ? 'bg-blue-500 text-white shadow-sm' : 'bg-navy-700/70 text-slate-300 hover:bg-navy-700 hover:text-ink'}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${marcado ? 'bg-ink text-navy-800 shadow-sm' : 'bg-navy-700/70 text-slate-300 hover:bg-navy-700 hover:text-ink'}`}
                   >
                     {marcado && <Check className="size-3.5" strokeWidth={2.8} aria-hidden="true" />}
                     {rotuloContainer(ct) || 'Sem número'}
@@ -362,7 +409,7 @@ export default function StatusClientes({ processes, loading, procInicial }) {
                   key={o.id}
                   type="button"
                   onClick={() => escolherStatus(o)}
-                  className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${o.id === statusId ? 'bg-blue-500 text-white shadow-sm' : 'bg-navy-700/70 text-slate-300 hover:bg-navy-700 hover:text-ink'}`}
+                  className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${o.id === statusId ? 'bg-ink text-navy-800 shadow-sm' : 'bg-navy-700/70 text-slate-300 hover:bg-navy-700 hover:text-ink'}`}
                 >
                   {o.id === 'outro' ? 'Outro' : o.titulo}
                 </button>
@@ -405,7 +452,7 @@ export default function StatusClientes({ processes, loading, procInicial }) {
                     key={f}
                     type="button"
                     onClick={() => inserirFrase(f)}
-                    className="inline-flex items-center gap-1 rounded-full bg-navy-700/70 px-2.5 py-1 text-[12.5px] text-slate-300 transition-colors hover:bg-navy-700 hover:text-ink"
+                    className="inline-flex items-center gap-1 rounded-full bg-navy-700/70 px-2.5 py-1 text-[13px] text-slate-300 transition-colors hover:bg-navy-700 hover:text-ink"
                   >
                     <Plus className="size-3" strokeWidth={2.6} />
                     {f.replace(/ (às )?__h?\.?$/, '').replace(/:$/, '')}
@@ -431,7 +478,7 @@ export default function StatusClientes({ processes, loading, procInicial }) {
         <label className="label">Imagem para o e-mail</label>
         {opcao ? (
           <>
-            <div className="rounded-2xl bg-navy-700/40 p-3 sm:p-4">
+            <div className="rounded-card bg-navy-700/40 p-3 sm:p-4">
               <canvas ref={canvasRef} className="mx-auto block h-auto w-full max-w-[720px]" role="img" aria-label={`Status: ${titulo || opcao.titulo}`} />
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -444,10 +491,10 @@ export default function StatusClientes({ processes, loading, procInicial }) {
               <Button variant="plain" size="sm" icon={Type} className="px-0" onClick={() => copiarTexto(textoParaEmail().texto, 'Texto copiado.')}>Copiar como texto</Button>
             </div>
           </>
+        ) : proc ? (
+          <Amostra proc={proc} opcao={opcoes[0]} fontesProntas={fontesProntas} />
         ) : (
-          <div className="card px-6 py-12 text-center text-sm text-slate-500">
-            {proc ? 'Escolha a situação para montar a imagem.' : 'Selecione um processo para começar.'}
-          </div>
+          !loading && <ProcessosRecentes processos={processosRecentes(ativos, 6)} onEscolher={escolherProcesso} />
         )}
       </section>
     </div>

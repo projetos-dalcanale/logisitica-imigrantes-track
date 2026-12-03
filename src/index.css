@@ -278,7 +278,7 @@
     padding: 0 0.3rem;
     border-radius: 0.3rem;
     background: rgb(var(--navy-700) / .8);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 500;
     color: rgb(var(--slate-400));
     font-family: var(--font-sans);
@@ -313,16 +313,14 @@ button:focus-visible, a:focus-visible, [role="checkbox"]:focus-visible, [role="t
 .rdp-root .rdp-selected .rdp-day_button { background: rgb(var(--blue-500)); color: #fff; font-weight: 600; }
 .rdp-root .rdp-day_button:hover { background: rgb(var(--navy-700)); }
 .rdp-root .rdp-caption_label { font-weight: 600; font-size: 0.9375rem; text-transform: capitalize; }
-.rdp-root .rdp-weekday { font-size: 0.6875rem; font-weight: 600; color: rgb(var(--slate-500)); text-transform: uppercase; }
+.rdp-root .rdp-weekday { font-size: 0.75rem; font-weight: 600; color: rgb(var(--slate-500)); text-transform: uppercase; }
 .rdp-root .rdp-chevron { fill: rgb(var(--blue-500)); }
 
 /* Busca/lista do cmdk */
-[cmdk-item][data-selected="true"] { background: rgb(var(--blue-500)); color: #fff; }
-[cmdk-item][data-selected="true"] * { color: #fff !important; }
-[cmdk-item][data-selected="true"] .cmdk-icon { background: rgb(255 255 255 / .2) !important; }
+[cmdk-item][data-selected="true"] { background: rgb(var(--slate-500) / .14); }
 [cmdk-group-heading] {
   padding: 0.625rem 0.75rem 0.25rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: rgb(var(--slate-500));
 }

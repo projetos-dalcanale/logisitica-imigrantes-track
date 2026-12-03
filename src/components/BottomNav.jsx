@@ -7,14 +7,14 @@ function NavButton({ icon: Icon, label, active, onClick }) {
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`flex flex-1 flex-col items-center justify-center gap-[3px] pt-1 text-[10.5px] font-medium transition-colors ${active ? 'text-blue-500' : 'text-slate-500'}`}
+      className={`flex flex-1 flex-col items-center justify-center gap-[3px] pt-1 text-[12px] font-medium transition-colors ${active ? 'text-ink' : 'text-slate-500'}`}
     >
       <span className="relative flex h-7 w-12 items-center justify-center">
         {/* Pílula que desliza até a aba ativa. */}
         {active && (
           <motion.span
             layoutId="bottomnav-ativa"
-            className="absolute inset-0 rounded-full bg-blue-500/12"
+            className="absolute inset-0 rounded-full bg-slate-500/15"
             transition={{ type: 'spring', stiffness: 500, damping: 38 }}
           />
         )}
@@ -41,7 +41,7 @@ export default function BottomNav({ tabs, active, onChange, onNew }) {
             type="button"
             whileTap={{ scale: 0.9 }}
             onClick={onNew}
-            aria-label={active === 'fretes' ? 'Novo frete' : active === 'pedagios' ? 'Nova rota' : 'Novo processo'}
+            aria-label={active === 'fretes' ? 'Novo frete' : 'Novo processo'}
             className="flex size-10 items-center justify-center rounded-full bg-blue-500 text-white shadow-[0_2px_8px_rgb(var(--blue-500)/0.35)]"
           >
             <Plus className="size-[22px]" strokeWidth={2.6} />
@@ -49,7 +49,6 @@ export default function BottomNav({ tabs, active, onChange, onNew }) {
         </div>
         {tab(tabs[2])}
         {tab(tabs[3])}
-        {tab(tabs[4])}
       </div>
     </nav>
   )

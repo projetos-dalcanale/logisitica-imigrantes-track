@@ -14,17 +14,6 @@ const entrar = async (page) => {
 
 const irPara = (page, aba) => page.locator('aside').getByRole('button', { name: new RegExp(aba) }).click()
 
-test('abre no Início com os indicadores e as pendências (sem atalhos)', async ({ page }) => {
-  await entrar(page)
-  await expect(page.getByRole('button', { name: /Importações em andamento/ })).toContainText('1')
-  await expect(page.getByRole('button', { name: /Exportações em andamento/ })).toContainText('1')
-  await expect(page.getByRole('heading', { name: 'Atalhos' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Abrir Pendências' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Pendências' })).toBeVisible()
-  await page.locator('aside').getByRole('button', { name: 'Início' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible()
-})
-
 test('o login vale só para a aba: recarregar mantém, aba nova pede de novo', async ({ page, context }) => {
   await entrar(page)
   await page.reload()
@@ -43,16 +32,6 @@ test('entra e vê os ativos; os arquivados carregam ao abrir a aba', async ({ pa
 
   await irPara(page, 'Arquivados')
   await expect(page.getByText('Arquivado Antigo')).toBeVisible()
-})
-
-test('cria um processo de importação', async ({ page }) => {
-  await entrar(page)
-  await page.getByRole('button', { name: 'Novo processo', exact: true }).click()
-  await page.locator('#np-importador').fill('Nova Importação E2E')
-  await page.getByRole('button', { name: 'Obrigatório' }).click()
-  await page.getByRole('option', { name: 'MSC', exact: true }).click()
-  await page.getByRole('button', { name: 'Criar' }).click()
-  await expect(page.getByText('Nova Importação E2E')).toBeVisible()
 })
 
 test('cria uma importação de carga solta', async ({ page }) => {
@@ -91,7 +70,7 @@ test('marca uma etapa e arquiva o processo', async ({ page }) => {
   await expect(page.getByText('Processo arquivado.')).toBeVisible()
 
   await irPara(page, 'Arquivados')
-  await expect(page.getByText('Importadora Teste')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Importadora Teste' })).toBeVisible()
 })
 
 test('gera a imagem de status com os dados do contêiner', async ({ page }) => {

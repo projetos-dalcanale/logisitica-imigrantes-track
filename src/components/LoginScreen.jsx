@@ -80,7 +80,7 @@ export default function LoginScreen() {
                 type="button"
                 onClick={esqueciSenha}
                 disabled={enviandoLink}
-                className="text-[12.5px] font-medium text-blue-500 transition-opacity hover:underline disabled:opacity-50"
+                className="text-[13px] font-medium text-blue-500 transition-opacity hover:underline disabled:opacity-50"
               >
                 {enviandoLink ? 'Enviando…' : 'Esqueci minha senha'}
               </button>
@@ -120,7 +120,7 @@ export default function LoginScreen() {
           Acesso restrito a contas criadas pelo administrador.
         </p>
       </motion.div>
-      <p className="absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] text-center text-[11px] text-slate-500">
+      <p className="absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] text-center text-[12px] text-slate-500">
         {PRODUTO} · {EMPRESA}
       </p>
     </div>

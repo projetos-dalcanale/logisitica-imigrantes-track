@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agendaDoDia, agruparPorUrgencia, compromissos, etapasDoContainer, etapasProcesso, grupoUrgencia, ordenarContainers, primeiroAgendamento, proximaAcao, proximoPrazo, quandoRelativo } from './etapas'
+import { agendaDoDia, agruparPorUrgencia, compromissos, contagemEtapas, etapasDoContainer, etapasProcesso, grupoUrgencia, ordenarContainers, primeiroAgendamento, proximaAcao, proximoPrazo, quandoRelativo } from './etapas'
 import { novoChecklistImport } from './processos'
 
 // Sexta-feira, 2 out 2026, 10:00 (horário local).
@@ -237,5 +237,14 @@ describe('ordem dos contêineres pelas datas de agendamento', () => {
     expect(ids(imp([{}]))).toEqual(['c0'])
     expect(ordenarContainers({ type: 'import' })).toEqual([])
     expect(ordenarContainers({ type: 'export', containers: [] })).toEqual([])
+  })
+})
+
+describe('contagemEtapas (a mesma conta no cartão, na tabela e na ficha)', () => {
+  it('soma as etapas feitas de todos os contêineres', () => {
+    expect(contagemEtapas(imp([{ gerar_cte: 'true' }, {}]))).toEqual({ feitas: 1, total: 12 })
+  })
+  it('sem contêiner não há etapas', () => {
+    expect(contagemEtapas(imp([]))).toEqual({ feitas: 0, total: 0 })
   })
 })

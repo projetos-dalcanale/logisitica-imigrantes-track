@@ -55,7 +55,7 @@ export default function NewProcessSheet({ uid, processes, onClose, onCreated }) 
     e.preventDefault()
     if (!form.armador) {
       setArmadorFaltando(true)
-      showToast('Selecione o armador.', 'error')
+      showToast('Selecione o armador.', 'aviso')
       return
     }
     const data = {
@@ -234,7 +234,7 @@ export default function NewProcessSheet({ uid, processes, onClose, onCreated }) 
                           onChange={(e) => setUnidade(u.key, 'numero', mascaraNumeroContainer(e.target.value))}
                           className="field-plain font-mono text-[14px]"
                         />
-                        {invalido && <p className="text-[11px] text-red-500">Dígito verificador não confere</p>}
+                        {invalido && <p className="text-[12px] text-red-500">Dígito verificador não confere</p>}
                       </div>
                       <div className="w-32 shrink-0">
                         <RegistrySelect variant="plain" cat="tipo" value={u.tipo} onChange={(v) => setUnidade(u.key, 'tipo', v)} placeholder="Tipo" />
@@ -278,7 +278,7 @@ export default function NewProcessSheet({ uid, processes, onClose, onCreated }) 
             <button
               type="button"
               onClick={() => setUnidades((us) => [...us, novaUnidade()])}
-              className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-[15px] text-blue-500 transition-colors hover:bg-navy-700/40"
+              className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-[15px] font-medium text-ink transition-colors hover:bg-navy-700/40"
             >
               <CirclePlus className="size-5 fill-emerald-500 text-white dark:text-navy-800" strokeWidth={2} />
               Adicionar contêiner

@@ -35,11 +35,11 @@
 
   </head>
   <body class="bg-navy-900 text-slate-300 font-sans antialiased">
-    <!-- Tela de abertura estática (igual ao componente Splash): aparece na hora,
+    <!-- Tela de abertura estática (igual ao componente Splash e ao Logo): aparece na hora,
          antes do JavaScript carregar, e o React a substitui ao iniciar. -->
     <div id="root"><div class="flex h-dvh flex-col items-center justify-center gap-5 bg-navy-900">
-      <div class="relative flex size-16 items-center justify-center overflow-hidden rounded-[18px] bg-gradient-to-b from-[#e2232b] to-[#a80008] text-white shadow-[0_1px_2px_rgb(0_0_0/0.2),inset_0_0.5px_0_rgb(255_255_255/0.35)]">
-        <svg class="size-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+      <div class="relative flex size-16 items-center justify-center overflow-hidden rounded-[18px] bg-gradient-to-b from-blue-500 to-blue-300 text-white shadow-[0_1px_2px_rgb(0_0_0/0.2),inset_0_0.5px_0_rgb(255_255_255/0.35)] dark:to-blue-800">
+        <svg class="h-10" viewBox="4 2 16 21" aria-hidden="true"><mask id="abertura-pin" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><rect x="6.5" y="6.9" width="6.5" height="4.7" rx="0.6" fill="#000"/><path d="M13.6 8.3h2.4l1.75 1.9v1.4h-4.15z" fill="#000"/><path d="M14.25 8.9h1.45l1 1.1h-2.45z" fill="#fff"/><circle cx="8.6" cy="12.15" r="1.6" fill="#fff"/><circle cx="15.6" cy="12.15" r="1.6" fill="#fff"/><circle cx="8.6" cy="12.15" r="0.9" fill="#000"/><circle cx="15.6" cy="12.15" r="0.9" fill="#000"/></mask><path d="M12 22.4C12 22.4 4.4 15.2 4.4 9.6A7.6 7.6 0 0 1 19.6 9.6C19.6 15.2 12 22.4 12 22.4Z" fill="currentColor" mask="url(#abertura-pin)"/></svg>
       </div>
       <div class="text-center">
         <div class="font-display text-[22px] font-bold tracking-[-0.02em] text-ink">LogiTrack</div>

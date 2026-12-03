@@ -286,11 +286,3 @@ export const FRETES = [
     { id: 'custom_lavagem', label: 'Taxa de lavagem', tipo: 'moeda', valor: 140, custom: true },
   ]),
 ]
-
-export const PEDAGIOS = [
-  { nome: 'Porto x Capital · 5 eixos', origem: 'Porto de Santos', pontos: [], destino: 'São Paulo (zona leste)', idaVolta: false, eixos: 5, kmPrevisto: 78, valorTotal: 168.4 },
-  { nome: 'Porto x Interior · 5 eixos', origem: 'Porto de Santos', pontos: ['Jundiaí'], destino: 'Campinas', idaVolta: true, eixos: 5, kmPrevisto: 182, valorTotal: 594.2 },
-  { nome: 'Porto x Sul · 6 eixos', origem: 'Porto de Santos', pontos: ['Registro', 'Curitiba'], destino: 'Joinville', idaVolta: true, eixos: 6, kmPrevisto: 640, valorTotal: 1103.7 },
-  { nome: 'Porto Seco x Capital · 3 eixos', origem: 'Porto Seco Gama', pontos: [], destino: 'Guarulhos', idaVolta: false, eixos: 3, kmPrevisto: 54, valorTotal: 61.3 },
-  { nome: 'Capital x Vale · 5 eixos', origem: 'São Paulo (zona leste)', pontos: [], destino: 'São José dos Campos', idaVolta: true, eixos: 5, kmPrevisto: 190, valorTotal: 402.9 },
-]

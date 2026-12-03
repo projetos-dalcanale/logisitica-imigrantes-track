@@ -1,5 +1,5 @@
 import { Command } from 'cmdk'
-import { Archive, Building2, ClipboardList, House, CornerDownLeft, ListChecks, Mail, LogOut, Moon, Plus, ReceiptText, Route, Search } from 'lucide-react'
+import { Archive, Building2, ClipboardList, House, CornerDownLeft, ListChecks, Mail, LogOut, Moon, Plus, ReceiptText, Search } from 'lucide-react'
 import { ExportIcon, ImportIcon } from './ui/icons'
 import Modal from './ui/Modal'
 
@@ -35,7 +35,7 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
           <Command.Input
             data-autofocus
             placeholder="Buscar processo, contêiner, cliente ou ação…"
-            className="h-14 w-full bg-transparent text-[19px] font-light text-ink outline-none placeholder:text-slate-500"
+            className="h-14 w-full bg-transparent text-[20px] font-light text-ink outline-none placeholder:text-slate-500"
           />
           <span className="kbd">Esc</span>
         </div>
@@ -57,7 +57,7 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
                   onSelect={() => onOpenProcess(p.id)}
                   className="group flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5"
                 >
-                  <div className={`cmdk-icon flex size-8 shrink-0 items-center justify-center rounded-lg ${p.status === 'archived' ? 'bg-slate-500/10 text-slate-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                  <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-500/10 ${p.status === 'archived' ? 'text-slate-500' : 'text-ink'}`}>
                     <Icon className="size-4" strokeWidth={2.25} />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -81,7 +81,7 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
                   onSelect={() => onOpenFrete(f.id)}
                   className="group flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5"
                 >
-                  <div className="cmdk-icon flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-500/12 text-slate-400">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-500/12 text-slate-400">
                     <Building2 className="size-4" strokeWidth={2.25} />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -104,7 +104,6 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
             <Item icon={Archive} value="ir arquivados" onSelect={() => actions.aba('archive')} hint="4">Ir para Arquivados</Item>
             <Item icon={Mail} value="status para clientes enviar email e-mail atualizacao" onSelect={() => actions.aba('status')} hint="5">Enviar status para clientes</Item>
             <Item icon={ReceiptText} value="ir cte fretes tabela de frete clientes" onSelect={() => actions.aba('fretes')} hint="6">Ir para Fretes para CTE</Item>
-            <Item icon={Route} value="ir pedagios rotas e valores eixos" onSelect={() => actions.aba('pedagios')} hint="7">Ir para Rotas e Valores de Pedágio</Item>
             <Item icon={ListChecks} value="gerenciar cadastros terminais armadores tipos" onSelect={actions.cadastros}>Gerenciar cadastros</Item>
             <Item icon={Moon} value="alternar tema modo escuro claro" onSelect={actions.tema}>Alternar modo claro/escuro</Item>
             <Item icon={LogOut} value="sair logout" onSelect={actions.sair}>Sair</Item>
