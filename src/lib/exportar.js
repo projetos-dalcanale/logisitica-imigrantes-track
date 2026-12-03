@@ -1,4 +1,4 @@
-import { montarHtmlProcesso } from './pdfProcesso'
+import { montarHtmlProcesso, nomeDoPdf } from './pdfProcesso'
 import { copiarTabela } from './copiarTabela'
 import { csvCell, tabelaProcessos } from './tabelaExportacao'
 
@@ -7,6 +7,10 @@ import { csvCell, tabelaProcessos } from './tabelaExportacao'
 // e a pessoa escolhe "Salvar como PDF". Não precisa de biblioteca nem internet.
 export const exportarProcessoPDF = (proc) => {
   document.getElementById('print-area').innerHTML = montarHtmlProcesso(proc)
+  // O navegador sugere o título da aba como nome do arquivo.
+  const titulo = document.title
+  document.title = nomeDoPdf(proc)
+  window.addEventListener('afterprint', () => (document.title = titulo), { once: true })
   window.print()
 }
 
