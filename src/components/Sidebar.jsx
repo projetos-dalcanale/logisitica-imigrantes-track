@@ -13,7 +13,7 @@ function NavItem({ tab, active, count, onClick, shortcut }) {
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       title={`${tab.label} (${shortcut})`}
-      className={`relative flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] transition-colors ${active ? 'text-ink' : 'text-slate-300 hover:bg-slate-500/10'}`}
+      className={`relative flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[14px] transition-colors ${active ? 'text-ink' : 'text-slate-300 hover:bg-slate-500/10'}`}
     >
       {active && (
         <motion.span
@@ -41,7 +41,7 @@ export default function Sidebar({ sections, atalhos, active, counts, onChange, o
         </div>
         <div className="leading-tight">
           <div className="text-[14px] font-semibold tracking-tight text-ink">LogiTrack</div>
-          <div className="text-[11px] text-slate-500">{EMPRESA}</div>
+          <div className="text-[12px] text-slate-500">{EMPRESA}</div>
         </div>
       </div>
 
@@ -53,7 +53,7 @@ export default function Sidebar({ sections, atalhos, active, counts, onChange, o
         >
           <Search className="size-3.5" strokeWidth={2.2} />
           <span className="flex-1 text-left">Buscar</span>
-          <span className="text-[11px] tracking-wide">Ctrl K</span>
+          <span className="text-[12px] tracking-wide">Ctrl K</span>
         </button>
       </div>
 

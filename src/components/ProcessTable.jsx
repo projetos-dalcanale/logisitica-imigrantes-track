@@ -82,7 +82,7 @@ function Etapas({ feitas, total }) {
       <span className="h-1 w-10 shrink-0 overflow-hidden rounded-full bg-slate-500/15" aria-hidden="true">
         <span className={`block h-full rounded-full ${completo ? 'bg-emerald-500' : 'bg-slate-400'}`} style={{ width: `${(feitas / total) * 100}%` }} />
       </span>
-      <span className="text-[12.5px] tabular-nums text-slate-400">{feitas}/{total}</span>
+      <span className="text-[12px] tabular-nums text-slate-400">{feitas}/{total}</span>
     </span>
   )
 }
@@ -149,7 +149,7 @@ function Linha({ proc, linha, now, selecionado, marcado, foco, previa, onOpen, o
         </span>
       </td>
       <td className={`${celula} text-slate-400 ${VISIBILIDADE.documento}`}><DuasLinhas cima={linha.documento} baixo={linha.armador} /></td>
-      <td className={`${celula} text-slate-400 ${VISIBILIDADE.conteiner}`} title={linha.conteiner || undefined}>{linha.conteiner ? <span className="line-clamp-2 font-mono text-[12.5px]">{linha.conteiner}</span> : vazio}</td>
+      <td className={`${celula} text-slate-400 ${VISIBILIDADE.conteiner}`} title={linha.conteiner || undefined}>{linha.conteiner ? <span className="line-clamp-2 font-mono text-[12px]">{linha.conteiner}</span> : vazio}</td>
       <td className={`${celula} text-slate-400 ${VISIBILIDADE.transporte}`}><DuasLinhas cima={linha.motorista} baixo={linha.placa} /></td>
       <td className={`${celula} whitespace-nowrap`}><Etapas feitas={linha.etapasFeitas} total={linha.etapasTotal} /></td>
       <td className={`${celula} font-medium ${TOM_TEXTO[linha.acao.tom]}`} title={linha.acao.texto}><span className="line-clamp-2">{linha.acao.texto}</span></td>
@@ -165,7 +165,7 @@ function Linha({ proc, linha, now, selecionado, marcado, foco, previa, onOpen, o
         alignOffset={48}
         sideOffset={4}
         collisionPadding={12}
-        className="previa-card z-[70] w-80 rounded-2xl bg-navy-800 p-4 shadow-float ring-[0.5px] ring-black/10 dark:ring-white/15"
+        className="previa-card z-[70] w-80 rounded-card bg-navy-800 p-4 shadow-float ring-[0.5px] ring-black/10 dark:ring-white/15"
       >
         <ProcessoPrevia proc={proc} now={now} />
       </HoverCard.Content>
@@ -199,10 +199,10 @@ export default function ProcessTable({ processes, now, onOpen, selecionadoId, se
 
   return (
     <div className="@container card">
-      <table className="w-full table-fixed border-collapse text-[13.5px]">
+      <table className="w-full table-fixed border-collapse text-[13px]">
         <thead>
           <tr>
-            <th scope="col" className="sticky top-14 z-10 w-10 rounded-tl-[18px] bg-navy-800 pl-3 pr-0 py-2 text-left">
+            <th scope="col" className="sticky top-14 z-10 w-10 rounded-tl-card bg-navy-800 pl-3 pr-0 py-2 text-left">
               <Checkbox label="Selecionar todos" checked={todosMarcados} onChange={() => onSelecionarTodos(!todosMarcados, todas.map((l) => l.id))} />
             </th>
             {COLUNAS.map((c) => (
@@ -210,7 +210,7 @@ export default function ProcessTable({ processes, now, onOpen, selecionadoId, se
             ))}
           </tr>
         </thead>
-        <tbody className="[&_tr:last-child_td:first-child]:rounded-bl-[18px] [&_tr:last-child_td:last-child]:rounded-br-[18px]">
+        <tbody className="[&_tr:last-child_td:first-child]:rounded-bl-card [&_tr:last-child_td:last-child]:rounded-br-card">
           {blocos.map((bloco) => (
             <Fragment key={bloco.id}>
               {bloco.label && (

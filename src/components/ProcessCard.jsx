@@ -129,7 +129,7 @@ export default function ProcessCard({ proc, now, onOpen, dragHandle, style, inne
           <div
             {...dragHandle}
             onClick={(e) => e.stopPropagation()}
-            className="absolute -left-0.5 top-1/2 z-10 flex h-10 w-5 -translate-y-1/2 touch-none cursor-grab items-center justify-center rounded-md text-slate-500 opacity-0 transition-opacity hover:text-ink active:cursor-grabbing group-hover:opacity-100 max-sm:opacity-60"
+            className="absolute -left-0.5 top-1/2 z-10 flex h-10 w-5 -translate-y-1/2 touch-none cursor-grab items-center justify-center rounded-lg text-slate-500 opacity-0 transition-opacity hover:text-ink active:cursor-grabbing group-hover:opacity-100 max-sm:opacity-60"
           >
             <GripVertical className="size-4" />
           </div>
@@ -139,21 +139,21 @@ export default function ProcessCard({ proc, now, onOpen, dragHandle, style, inne
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <h3 className="truncate text-[16px] font-semibold tracking-[-0.015em] text-ink">{title || 'Sem nome'}</h3>
+            <h3 className="truncate text-[15px] font-semibold tracking-[-0.015em] text-ink">{title || 'Sem nome'}</h3>
             {proc.observacoes?.trim() && (
               <Tooltip label={proc.observacoes.length > 120 ? proc.observacoes.slice(0, 120) + '…' : proc.observacoes}>
                 <StickyNote className="size-3.5 shrink-0 text-yellow-500" strokeWidth={2.2} />
               </Tooltip>
             )}
           </div>
-          <p className="mt-0.5 truncate text-[13.5px] text-slate-400">
+          <p className="mt-0.5 truncate text-[14px] text-slate-400">
             {[proc.armador || 'Sem armador', doc].filter(Boolean).join('  ·  ')}
           </p>
         </div>
         <div className="shrink-0 pt-0.5">{status}</div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] sm:flex-nowrap">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] sm:flex-nowrap">
         <Tooltip label={detalheTransporte && <span className="whitespace-pre-line">{detalheTransporte}</span>}>
           <span className="inline-flex min-w-0 items-center gap-x-4">
             <Meta icon={User} encolhe="shrink-[9999]" muted={!motoristas.length}>{resumo(motoristas, 'Sem motorista', 'motoristas')}</Meta>
@@ -178,12 +178,12 @@ export default function ProcessCard({ proc, now, onOpen, dragHandle, style, inne
         )}
       </div>
 
-      <div className="mt-3.5 flex items-center justify-between gap-3 text-[12.5px]">
+      <div className="mt-3.5 flex items-center justify-between gap-3 text-[13px]">
         <span className={`inline-flex min-w-0 items-center gap-1.5 font-medium ${TOM_TEXTO[acao.tom]}`}>
           <AcaoIcon className="size-3.5 shrink-0" strokeWidth={2.4} />
           <span className="truncate">{acao.texto}</span>
         </span>
-        <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-slate-500">
+        <span className="shrink-0 text-[12px] font-medium tabular-nums text-slate-500">
           <span className="sm:hidden">{contagem.feitas}/{contagem.total}</span>
           <span className="max-sm:hidden">{contagem.total ? `${contagem.feitas} de ${contagem.total} etapas` : 'Sem etapas'}</span>
         </span>
@@ -199,10 +199,10 @@ export default function ProcessCard({ proc, now, onOpen, dragHandle, style, inne
 export function ProcessCardSkeleton() {
   return (
     <div className="card animate-pulse px-5 py-4">
-      <div className="h-4 w-48 rounded-md bg-slate-500/15" />
-      <div className="mt-2 h-3 w-64 rounded-md bg-slate-500/10" />
-      <div className="mt-4 h-3 w-40 rounded-md bg-slate-500/10" />
-      <div className="mt-4 h-3 w-56 rounded-md bg-slate-500/10" />
+      <div className="h-4 w-48 rounded-lg bg-slate-500/15" />
+      <div className="mt-2 h-3 w-64 rounded-lg bg-slate-500/10" />
+      <div className="mt-4 h-3 w-40 rounded-lg bg-slate-500/10" />
+      <div className="mt-4 h-3 w-56 rounded-lg bg-slate-500/10" />
       <div className="mt-2.5 h-1 w-full rounded-full bg-slate-500/10" />
     </div>
   )

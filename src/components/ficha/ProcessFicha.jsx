@@ -60,7 +60,22 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
     if (!ok) return
     await atualizarProcesso(proc.id, { status })
     onClose()
-    showToast(arquivar ? 'Processo arquivado.' : 'Processo restaurado para Ativos.')
+    showToast(arquivar ? 'Processo arquivado.' : 'Processo restaurado para Ativos.', 'success', {
+      chave: `processo-${proc.id}`,
+      detalhe: title,
+      acao: { rotulo: 'Desfazer', onClick: () => desfazerStatus(proc.status) },
+    })
+  }
+
+  // A ficha já fechou: volta o processo para onde estava (e avisa se não der).
+  const desfazerStatus = async (anterior) => {
+    try {
+      await atualizarProcesso(proc.id, { status: anterior })
+      showToast(anterior === 'archived' ? 'Processo de volta em Arquivados.' : 'Processo de volta na lista.')
+    } catch (error) {
+      console.error('Erro ao desfazer:', error)
+      showToast(mensagemDeErro('desfazer', error), 'error')
+    }
   }
 
   // A confirmação acontece no próprio botão (lixeira → ✓/✕). Espera o check
@@ -92,9 +107,9 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
               <div className="mb-1 flex items-center gap-1.5 text-[13px] font-medium text-slate-400">
                 {isImport ? <ImportIcon className="size-3.5" strokeWidth={2.4} /> : <ExportIcon className="size-3.5" strokeWidth={2.4} />}
                 {isImport ? 'Importação' : 'Exportação'}
-                {archived && <span className="ml-1 rounded-full bg-slate-500/15 px-2 py-px text-[11px]">Arquivado</span>}
+                {archived && <span className="ml-1 rounded-full bg-slate-500/15 px-2 py-px text-[12px]">Arquivado</span>}
               </div>
-              <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.025em] text-ink">{title}</h2>
+              <h2 className="font-display text-[20px] font-bold leading-tight tracking-[-0.025em] text-ink">{title}</h2>
               <div className="mt-3 flex items-center gap-3">
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-500/15">
                   <motion.div

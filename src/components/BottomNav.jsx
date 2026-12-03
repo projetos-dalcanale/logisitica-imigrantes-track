@@ -7,7 +7,7 @@ function NavButton({ icon: Icon, label, active, onClick }) {
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`flex flex-1 flex-col items-center justify-center gap-[3px] pt-1 text-[10.5px] font-medium transition-colors ${active ? 'text-ink' : 'text-slate-500'}`}
+      className={`flex flex-1 flex-col items-center justify-center gap-[3px] pt-1 text-[12px] font-medium transition-colors ${active ? 'text-ink' : 'text-slate-500'}`}
     >
       <span className="relative flex h-7 w-12 items-center justify-center">
         {/* Pílula que desliza até a aba ativa. */}

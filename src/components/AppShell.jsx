@@ -18,9 +18,11 @@ import FreteList from './FreteList'
 import PendenciaList from './PendenciaList'
 import Inicio from './Inicio'
 import { lerRota } from '../lib/rotas'
-import { saudacao } from '../lib/status'
+import { dadosDoProcesso, saudacao } from '../lib/status'
+import { tituloDaAba } from '../lib/titulo'
 import Sidebar from './Sidebar'
 import BottomNav from './BottomNav'
+import FaixaAvisos from './FaixaAvisos'
 import AccountMenu, { Avatar } from './AccountMenu'
 import Button from './ui/Button'
 import { IconButton } from './ui/Tooltip'
@@ -138,6 +140,14 @@ export default function AppShell() {
   const closeProcess = useCallback(() => setOpenId(null), [])
   // Sempre a versão mais recente do Firestore; some sozinho se for excluído.
   const openProc = processes.find((p) => p.id === openId)
+
+  // Nome na aba do navegador: a tela ou o cliente do processo aberto.
+  const tituloNavegador = tituloDaAba(tab.label, openProc && dadosDoProcesso(openProc).cliente)
+  useEffect(() => {
+    document.title = tituloNavegador
+  }, [tituloNavegador])
+  // Ao sair da conta, a tela de login volta ao nome completo.
+  useEffect(() => () => void (document.title = tituloDaAba()), [])
 
   const activeTabRef = useRef(activeTab)
   const novo = useCallback(() => {
@@ -261,7 +271,7 @@ export default function AppShell() {
   )
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-navy-900">
+    <div className="flex h-dvh flex-col overflow-hidden bg-navy-900">
       {/* Teclado: o primeiro Tab oferece pular direto para o conteúdo. */}
       <a
         href="#conteudo"
@@ -269,6 +279,8 @@ export default function AppShell() {
       >
         Pular para o conteúdo
       </a>
+      <FaixaAvisos />
+      <div className="flex min-h-0 flex-1">
       <Sidebar
         sections={SECTIONS}
         atalhos={ATALHOS}
@@ -316,7 +328,7 @@ export default function AppShell() {
         <div ref={scrollRef} id="conteudo" tabIndex={-1} onScroll={onScroll} className="custom-scrollbar flex-1 overflow-y-auto outline-none lg:[scrollbar-gutter:stable]">
           <div className="mx-auto w-full max-w-[1600px] px-4 pb-32 pt-[calc(env(safe-area-inset-top)+3.5rem)] sm:px-6 lg:px-10 lg:pb-12 lg:pt-5">
             <div className="mb-5 lg:pr-48">
-              <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.025em] text-ink lg:text-[28px]">
+              <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.025em] text-ink lg:text-[28px]">
                 {activeTab === 'inicio' ? (primeiroNome ? `${saudacao(agora)}, ${primeiroNome}` : saudacao(agora)) : tab.label}
               </h1>
               <p className="mt-0.5 text-[15px] text-slate-400 first-letter:uppercase">
@@ -356,6 +368,7 @@ export default function AppShell() {
           {painel && openProc && <ProcessPanel key="painel" proc={openProc} processes={processes} onClose={closeProcess} onEnviarStatus={enviarStatus} />}
         </AnimatePresence>
       </Suspense>
+      </div>
       </div>
 
       <BottomNav tabs={TABS_CELULAR} counts={counts} active={activeTab} onChange={setActiveTab} onNew={novo} />

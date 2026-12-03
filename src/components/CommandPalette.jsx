@@ -35,7 +35,7 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
           <Command.Input
             data-autofocus
             placeholder="Buscar processo, contêiner, cliente ou ação…"
-            className="h-14 w-full bg-transparent text-[19px] font-light text-ink outline-none placeholder:text-slate-500"
+            className="h-14 w-full bg-transparent text-[20px] font-light text-ink outline-none placeholder:text-slate-500"
           />
           <span className="kbd">Esc</span>
         </div>

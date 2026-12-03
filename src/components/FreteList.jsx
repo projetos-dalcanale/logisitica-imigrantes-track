@@ -48,7 +48,7 @@ function FreteRow({ frete, onOpen }) {
       </div>
       {temValorEmReais && (
         <div className="max-w-[45%] shrink-0 text-right">
-          <div className="truncate text-[11px] text-slate-500">Total</div>
+          <div className="truncate text-[12px] text-slate-500">Total</div>
           <div className="font-display text-[17px] font-semibold tracking-[-0.01em] tabular-nums text-ink">
             <span className="mr-0.5 text-[12px] font-medium text-slate-400">R$</span>
             {formatarValor(totalFrete(campos))}

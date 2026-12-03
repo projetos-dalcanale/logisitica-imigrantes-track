@@ -20,7 +20,7 @@ function GrupoPendencias({ id, titulo, tom = 'text-slate-400', itens, vazio, max
   const restantes = itens.length - visiveis.length
   return (
     <section id={id} aria-labelledby={`${id}-titulo`} className="scroll-mt-20">
-      <h3 id={`${id}-titulo`} className={`flex items-baseline gap-2 px-4 pb-1 pt-3 text-[12.5px] font-semibold ${tom}`}>
+      <h3 id={`${id}-titulo`} className={`flex items-baseline gap-2 px-4 pb-1 pt-3 text-[13px] font-semibold ${tom}`}>
         {titulo}
         {itens.length > 0 && <span className="font-medium tabular-nums text-slate-500">{itens.length}</span>}
       </h3>
@@ -30,7 +30,7 @@ function GrupoPendencias({ id, titulo, tom = 'text-slate-400', itens, vazio, max
             <PendenciaCompromisso key={item.id} item={item} quando={quando?.(item)} atrasada={atrasada} onEditar={onEditar} onAbrirProcesso={onAbrirProcesso} />
           ))}
           {restantes > 0 && (
-            <button type="button" onClick={onVerTodas} className="w-full px-4 py-2 text-left text-[12.5px] text-slate-500 transition-colors hover:text-ink">
+            <button type="button" onClick={onVerTodas} className="w-full px-4 py-2 text-left text-[13px] text-slate-500 transition-colors hover:text-ink">
               e mais {restantes} — ver na aba Pendências
             </button>
           )}
@@ -115,7 +115,7 @@ export default function Inicio({ processes, loading, onOpen, onIr, pendencias = 
                   <Compromisso key={`${item.proc.id}-${item.rotulo}-${item.numero}-${i}`} item={item} atrasado onOpen={onOpen} now={now} />
                 ))}
                 {atrasados.length > MAX_PROCESSOS_ATRASADOS && (
-                  <p className="px-4 py-2 text-[12.5px] text-slate-500">e mais {atrasados.length - MAX_PROCESSOS_ATRASADOS} — veja nas listas de Importações e Exportações</p>
+                  <p className="px-4 py-2 text-[13px] text-slate-500">e mais {atrasados.length - MAX_PROCESSOS_ATRASADOS} — veja nas listas de Importações e Exportações</p>
                 )}
               </div>
             </section>

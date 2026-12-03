@@ -38,7 +38,13 @@ test('aparece no Início, na coluna de pendências, e se conclui por lá', async
   await expect(page.getByRole('button', { name: /Pendências hoje/ })).not.toContainText(/^\s*0\b/)
 
   await caixa(page, titulo).click()
-  await expect(page.getByText(titulo)).toHaveCount(0)
+  await expect(hoje.getByText(titulo)).toHaveCount(0)
+
+  // "Desfazer" traz de volta; depois conclui de vez
+  await page.getByRole('button', { name: 'Desfazer' }).click()
+  await expect(hoje.getByText(titulo)).toBeVisible()
+  await caixa(page, titulo).click()
+  await expect(hoje.getByText(titulo)).toHaveCount(0)
 })
 
 test('edita título e dia, e exclui com confirmação', async ({ page }) => {
@@ -51,11 +57,11 @@ test('edita título e dia, e exclui com confirmação', async ({ page }) => {
   await page.getByText(titulo).click()
   const janela = page.getByRole('dialog')
   await janela.locator('#pend-titulo').fill(novo)
-  await janela.locator('#pend-dia').fill(await page.evaluate(() => {
-    const d = new Date()
-    d.setDate(d.getDate() + 1)
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  }))
+  // O calendário abre no dia de hoje: seta para a direita é amanhã (mesmo na virada do mês).
+  await janela.locator('#pend-dia').click()
+  await expect(page.getByRole('gridcell', { selected: true }).getByRole('button')).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Enter')
   await janela.getByRole('button', { name: 'Salvar' }).click()
   await expect(grupo(page, 'Amanhã').getByText(novo)).toBeVisible()
   await expect(page.getByText(titulo)).toHaveCount(0)

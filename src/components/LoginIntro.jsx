@@ -68,7 +68,7 @@ export default function LoginIntro({ onFim }) {
       <div
         ref={voador}
         style={{ width: TAM, height: TAM, opacity: 0 }}
-        className="absolute left-0 top-0 flex origin-top-left items-center justify-center rounded-[20px] bg-gradient-to-b from-blue-500 to-blue-300 text-white shadow-[0_1px_2px_rgb(0_0_0/0.2),inset_0_0.5px_0_rgb(255_255_255/0.35)] dark:to-blue-800"
+        className="absolute left-0 top-0 flex origin-top-left items-center justify-center rounded-card bg-gradient-to-b from-blue-500 to-blue-300 text-white shadow-[0_1px_2px_rgb(0_0_0/0.2),inset_0_0.5px_0_rgb(255_255_255/0.35)] dark:to-blue-800"
       >
         <svg viewBox="4 2 16 21" className="h-[45px] overflow-visible">
           <mask id={mascara} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
