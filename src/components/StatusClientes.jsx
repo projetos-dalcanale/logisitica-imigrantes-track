@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Command } from 'cmdk'
-import { Check, ChevronDown, Copy, Download, Image as ImageIcon, Plus, Search, Type } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Copy, Download, Image as ImageIcon, Plus, Search, Type } from 'lucide-react'
 import { ExportIcon, ImportIcon } from './ui/icons'
 import { useToast } from '../contexts/ToastContext'
-import { dadosDoProcesso, montarStatus } from '../lib/status'
-import { dadosDosContainers, desenharStatus, htmlDaImagem, imagemDoCanvas, imagemReduzida, opcoesDeStatus } from '../lib/statusImagem'
+import { processosRecentes } from '../lib/recentes'
+import { comContainers, dadosDoProcesso, montarStatus, rotuloContainer } from '../lib/status'
+import { agendamentosDosContainers, caixasDePrevisao, dadosDosContainers, desenharStatus, filtrosDeAgendamento, gradeDeAgendamentos, htmlDaImagem, imagemDoCanvas, imagemReduzida, opcoesDeStatus, rotuloDaUnidade } from '../lib/statusImagem'
 import Button from './ui/Button'
 import EmptyState from './ui/EmptyState'
+import Segmented from './ui/Segmented'
 
 const RASCUNHO = 'logitrack-status-rascunho'
 const FRASES_DETALHES = ['Previsão de entrega às __h.', 'Previsão de chegada ao terminal às __h.', 'Motorista: __.']
@@ -58,6 +60,59 @@ const resumoDoc = (proc) => {
   return [documento && `${documento.rotulo} ${documento.numero}`, containers.join(', ')].filter(Boolean).join(' · ')
 }
 
+// Uma linha de processo: ícone do tipo, cliente e documento/contêineres.
+function ResumoProcesso({ proc }) {
+  const Icon = proc.type === 'import' ? ImportIcon : ExportIcon
+  return (
+    <>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-500/10 text-ink">
+        <Icon className="size-4" strokeWidth={2.25} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-ink">{dadosDoProcesso(proc).cliente || 'Sem nome'}</span>
+        <span className="block truncate text-xs text-slate-500">{resumoDoc(proc) || '—'}</span>
+      </span>
+    </>
+  )
+}
+
+// Tela sem processo: os últimos criados, a um clique.
+function ProcessosRecentes({ processos, onEscolher }) {
+  return (
+    <div className="card overflow-hidden">
+      <div className="px-5 pb-3 pt-5">
+        <h3 className="text-[15px] font-semibold text-ink">Comece por um processo recente</h3>
+        <p className="mt-0.5 text-[13px] text-slate-500">Ou procure qualquer outro no campo “Processo”. A imagem aparece aqui.</p>
+      </div>
+      <div className="divide-y divide-slate-700/80 border-t border-slate-700/80">
+        {processos.map((p) => (
+          <button key={p.id} type="button" onClick={() => onEscolher(p.id)} className="flex w-full items-center gap-3 px-5 py-2.5 text-left transition-colors hover:bg-navy-700/40">
+            <ResumoProcesso proc={p} />
+            <ChevronRight className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// Processo escolhido, situação ainda não: a imagem deste processo, apagada, só
+// para mostrar como vai ficar (não dá para copiar).
+function Amostra({ proc, opcao, fontesProntas }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (ref.current) desenharStatus(ref.current, { proc, titulo: opcao.titulo, detalhes: '', etapa: opcao.etapa, tabela: !!opcao.tabela, grade: null, destaque: [] })
+  }, [proc, opcao, fontesProntas])
+  return (
+    <div className="relative rounded-card bg-navy-700/40 p-3 sm:p-4">
+      <canvas ref={ref} aria-hidden="true" className="mx-auto block h-auto w-full max-w-[720px] opacity-30" />
+      <p className="absolute inset-x-0 top-1/2 mx-auto w-max max-w-[90%] -translate-y-1/2 rounded-full bg-navy-800 px-4 py-2 text-center text-sm font-medium text-ink shadow-lift">
+        Escolha a situação para montar a imagem
+      </p>
+    </div>
+  )
+}
+
 // Seleção do processo com busca por cliente, documento ou contêiner.
 function EscolherProcesso({ processos, valor, onChange }) {
   const [aberto, setAberto] = useState(false)
@@ -69,7 +124,7 @@ function EscolherProcesso({ processos, valor, onChange }) {
           {atual ? (
             <span className="min-w-0">
               <span className="block truncate font-medium text-ink">{dadosDoProcesso(atual).cliente || 'Sem nome'}</span>
-              <span className="block truncate text-[12.5px] text-slate-400">{resumoDoc(atual) || '—'}</span>
+              <span className="block truncate text-[13px] text-slate-400">{resumoDoc(atual) || '—'}</span>
             </span>
           ) : (
             <span className="text-slate-500">Selecione o processo</span>
@@ -93,7 +148,6 @@ function EscolherProcesso({ processos, valor, onChange }) {
               <Command.Empty className="py-6 text-center text-sm text-slate-500">Nenhum processo encontrado.</Command.Empty>
               {processos.map((p) => {
                 const { cliente } = dadosDoProcesso(p)
-                const Icon = p.type === 'import' ? ImportIcon : ExportIcon
                 return (
                   <Command.Item
                     key={p.id}
@@ -104,14 +158,8 @@ function EscolherProcesso({ processos, valor, onChange }) {
                     }}
                     className="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5"
                   >
-                    <span className="cmdk-icon flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-500">
-                      <Icon className="size-4" strokeWidth={2.25} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-ink">{cliente || 'Sem nome'}</span>
-                      <span className="block truncate text-xs text-slate-500">{resumoDoc(p) || '—'}</span>
-                    </span>
-                    {p.id === valor && <Check className="size-4 shrink-0 text-blue-500" strokeWidth={2.6} />}
+                    <ResumoProcesso proc={p} />
+                    {p.id === valor && <Check className="size-4 shrink-0 text-ink" strokeWidth={2.6} />}
                   </Command.Item>
                 )
               })}
@@ -142,17 +190,42 @@ export default function StatusClientes({ processes, loading, procInicial }) {
   const [statusId, setStatusId] = useState(() => rascunho.statusId || '')
   const [titulo, setTitulo] = useState(() => rascunho.titulo || '')
   const [detalhes, setDetalhes] = useState(() => rascunho.detalhes || '')
+  const [filtroAgend, setFiltroAgend] = useState(() => rascunho.filtroAgend || 'ambos')
+  // Contêineres de que o status fala (ids). null = todos; só importa com 2 ou mais.
+  const [ctIds, setCtIds] = useState(() => (Array.isArray(rascunho.ctIds) ? rascunho.ctIds : null))
+  // Previsões do navio digitadas (texto livre: "18/11 às 08:00").
+  const [gate, setGate] = useState(() => rascunho.gate || '')
+  const [deadline, setDeadline] = useState(() => rascunho.deadline || '')
   const [fontesProntas, setFontesProntas] = useState(false)
 
-  const proc = ativos.find((p) => p.id === procId)
+  const procCompleto = ativos.find((p) => p.id === procId)
+  const todosIds = (procCompleto?.containers || []).map((c) => c.id)
+  const multi = todosIds.length > 1
+  // Só os ids que ainda existem; sem nenhum (ex.: contêiner removido) vale "todos".
+  const marcadosValidos = multi && ctIds ? todosIds.filter((id) => ctIds.includes(id)) : todosIds
+  const escolhidos = marcadosValidos.length ? marcadosValidos : todosIds
+  const chaveEscolhidos = escolhidos.join('|')
+  // O processo "como o status o vê": só os contêineres escolhidos. Tudo abaixo (imagem, tabelas, texto) usa este.
+  const proc = useMemo(
+    () => (multi ? comContainers(procCompleto, escolhidos) : procCompleto),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `escolhidos` vem de `chaveEscolhidos`
+    [procCompleto, multi, chaveEscolhidos]
+  )
+  const alternarContainer = (id) =>
+    setCtIds(escolhidos.includes(id) ? (escolhidos.length > 1 ? escolhidos.filter((x) => x !== id) : escolhidos) : [...escolhidos, id])
   const opcoes = proc ? opcoesDeStatus(proc) : []
   const opcao = opcoes.find((o) => o.id === statusId) || null
+  // "Status dos agendamentos": cheios, vazios ou os dois. Se a escolha guardada não existe
+  // para este processo (ex.: Vazios numa baixa), vale a última opção (Os dois, ou Cheios).
+  const filtros = proc ? filtrosDeAgendamento(proc) : []
+  const filtro = filtros.some((f) => f.value === filtroAgend) ? filtroAgend : filtros.at(-1)?.value || 'cheios'
+  const caixasDestaque = useMemo(() => (opcao?.previsoes && proc ? caixasDePrevisao(proc, { gate, deadline }) : []), [opcao, proc, gate, deadline])
 
   useEffect(() => {
     try {
-      localStorage.setItem(RASCUNHO, JSON.stringify({ procId, statusId, titulo, detalhes }))
+      localStorage.setItem(RASCUNHO, JSON.stringify({ procId, statusId, titulo, detalhes, filtroAgend, ctIds, gate, deadline }))
     } catch { /* navegador sem localStorage */ }
-  }, [procId, statusId, titulo, detalhes])
+  }, [procId, statusId, titulo, detalhes, filtroAgend, ctIds, gate, deadline])
 
   // A imagem usa a fonte do app; espera ela carregar antes de desenhar.
   useEffect(() => {
@@ -167,8 +240,16 @@ export default function StatusClientes({ processes, loading, procInicial }) {
 
   useEffect(() => {
     if (!proc || !opcao || !canvasRef.current) return
-    desenharStatus(canvasRef.current, { proc, titulo: titulo.trim() || opcao.titulo, detalhes: detalhes.trim(), etapa: opcao.etapa, tabela: !!opcao.tabela })
-  }, [proc, opcao, titulo, detalhes, fontesProntas])
+    desenharStatus(canvasRef.current, {
+      proc,
+      titulo: titulo.trim() || opcao.titulo,
+      detalhes: detalhes.trim(),
+      etapa: opcao.etapa,
+      tabela: !!opcao.tabela,
+      grade: opcao.agendamentos ? gradeDeAgendamentos(proc, filtro) : null,
+      destaque: caixasDestaque,
+    })
+  }, [proc, opcao, titulo, detalhes, filtro, caixasDestaque, fontesProntas])
 
   // Situações com texto pronto (ex.: Dados do contêiner) preenchem os
   // detalhes; ao sair delas, o texto pronto que não foi mexido é limpo.
@@ -182,6 +263,12 @@ export default function StatusClientes({ processes, loading, procInicial }) {
 
   const escolherProcesso = (id) => {
     setProcId(id)
+    setCtIds(null) // outro processo: volta a falar de todos os contêineres
+    if (id !== procId) {
+      // Outro navio: as previsões digitadas não valem mais.
+      setGate('')
+      setDeadline('')
+    }
     // A lista de situações muda entre importação e exportação.
     const novo = ativos.find((p) => p.id === id)
     if (novo && !opcoesDeStatus(novo).some((o) => o.id === statusId)) {
@@ -205,9 +292,15 @@ export default function StatusClientes({ processes, loading, procInicial }) {
   }
 
   const textoParaEmail = () => {
-    const tabela = opcao.tabela
-      ? dadosDosContainers(proc).map((c) => `Contêiner ${c.numero} · Tara: ${c.tara} · Lacre: ${c.lacre}`).join('\n')
-      : ''
+    let tabela = ''
+    if (opcao.tabela) {
+      tabela = dadosDosContainers(proc).map((c) => `Contêiner ${c.numero} · Tara: ${c.tara} · Lacre: ${c.lacre}`).join('\n')
+    } else if (opcao.agendamentos) {
+      const { colunas, linhas } = agendamentosDosContainers(proc, filtro)
+      tabela = linhas.map((l) => [`${rotuloDaUnidade(proc)} ${l.numero}`, ...colunas.map((c, k) => `${c.rotulo}: ${l.valores[k]}`)].join(' · ')).join('\n')
+    } else if (caixasDestaque.length) {
+      tabela = caixasDestaque.map(([r, v]) => `${r}: ${v}`).join('\n')
+    }
     return montarStatus(proc, [titulo.trim() || opcao.titulo, detalhes.trim(), tabela].filter(Boolean).join('\n\n'))
   }
 
@@ -275,6 +368,38 @@ export default function StatusClientes({ processes, loading, procInicial }) {
           <EscolherProcesso processos={ativos} valor={procId} onChange={escolherProcesso} />
         </div>
 
+        {multi && (
+          <div>
+            <div className="mb-1 flex items-baseline justify-between gap-3">
+              <label className="label !mb-0">Contêineres do status</label>
+              {escolhidos.length < todosIds.length && (
+                <button type="button" className="text-[13px] font-medium text-slate-400 hover:text-ink" onClick={() => setCtIds(null)}>
+                  Marcar todos
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Contêineres do status">
+              {procCompleto.containers.map((ct) => {
+                const marcado = escolhidos.includes(ct.id)
+                return (
+                  <button
+                    key={ct.id}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={marcado}
+                    onClick={() => alternarContainer(ct.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${marcado ? 'bg-ink text-navy-800 shadow-sm' : 'bg-navy-700/70 text-slate-300 hover:bg-navy-700 hover:text-ink'}`}
+                  >
+                    {marcado && <Check className="size-3.5" strokeWidth={2.8} aria-hidden="true" />}
+                    {rotuloContainer(ct) || 'Sem número'}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="mt-1.5 text-[12px] text-slate-500">Marque só os contêineres de que vai falar (pelo menos um).</p>
+          </div>
+        )}
+
         {proc && (
           <div>
             <label className="label">Situação</label>
@@ -284,11 +409,31 @@ export default function StatusClientes({ processes, loading, procInicial }) {
                   key={o.id}
                   type="button"
                   onClick={() => escolherStatus(o)}
-                  className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${o.id === statusId ? 'bg-blue-500 text-white shadow-sm' : 'bg-navy-700/70 text-slate-300 hover:bg-navy-700 hover:text-ink'}`}
+                  className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${o.id === statusId ? 'bg-ink text-navy-800 shadow-sm' : 'bg-navy-700/70 text-slate-300 hover:bg-navy-700 hover:text-ink'}`}
                 >
                   {o.id === 'outro' ? 'Outro' : o.titulo}
                 </button>
               ))}
+            </div>
+          </div>
+        )}
+
+        {opcao?.agendamentos && filtros.length > 1 && (
+          <div>
+            <label className="label">Incluir</label>
+            <Segmented size="sm" className="max-w-xs" options={filtros} value={filtro} onChange={setFiltroAgend} />
+          </div>
+        )}
+
+        {opcao?.previsoes && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="status-gate" className="label">Abertura do gate</label>
+              <input id="status-gate" type="text" value={gate} maxLength={60} onChange={(e) => setGate(e.target.value)} placeholder="Ex.: 18/11 às 08:00" className="field" />
+            </div>
+            <div>
+              <label htmlFor="status-deadline" className="label">Deadline</label>
+              <input id="status-deadline" type="text" value={deadline} maxLength={60} onChange={(e) => setDeadline(e.target.value)} placeholder="Ex.: 21/11 às 17:00" className="field" />
             </div>
           </div>
         )}
@@ -307,7 +452,7 @@ export default function StatusClientes({ processes, loading, procInicial }) {
                     key={f}
                     type="button"
                     onClick={() => inserirFrase(f)}
-                    className="inline-flex items-center gap-1 rounded-full bg-navy-700/70 px-2.5 py-1 text-[12.5px] text-slate-300 transition-colors hover:bg-navy-700 hover:text-ink"
+                    className="inline-flex items-center gap-1 rounded-full bg-navy-700/70 px-2.5 py-1 text-[13px] text-slate-300 transition-colors hover:bg-navy-700 hover:text-ink"
                   >
                     <Plus className="size-3" strokeWidth={2.6} />
                     {f.replace(/ (às )?__h?\.?$/, '').replace(/:$/, '')}
@@ -333,7 +478,7 @@ export default function StatusClientes({ processes, loading, procInicial }) {
         <label className="label">Imagem para o e-mail</label>
         {opcao ? (
           <>
-            <div className="rounded-2xl bg-navy-700/40 p-3 sm:p-4">
+            <div className="rounded-card bg-navy-700/40 p-3 sm:p-4">
               <canvas ref={canvasRef} className="mx-auto block h-auto w-full max-w-[720px]" role="img" aria-label={`Status: ${titulo || opcao.titulo}`} />
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -346,10 +491,10 @@ export default function StatusClientes({ processes, loading, procInicial }) {
               <Button variant="plain" size="sm" icon={Type} className="px-0" onClick={() => copiarTexto(textoParaEmail().texto, 'Texto copiado.')}>Copiar como texto</Button>
             </div>
           </>
+        ) : proc ? (
+          <Amostra proc={proc} opcao={opcoes[0]} fontesProntas={fontesProntas} />
         ) : (
-          <div className="card px-6 py-12 text-center text-sm text-slate-500">
-            {proc ? 'Escolha a situação para montar a imagem.' : 'Selecione um processo para começar.'}
-          </div>
+          !loading && <ProcessosRecentes processos={processosRecentes(ativos, 6)} onEscolher={escolherProcesso} />
         )}
       </section>
     </div>

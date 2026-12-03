@@ -2,11 +2,11 @@ import { LoaderCircle } from 'lucide-react'
 
 const VARIANTS = {
   primary: 'bg-blue-500 text-white hover:bg-blue-400 shadow-[0_1px_2px_rgb(0_0_0/0.12),inset_0_0.5px_0_rgb(255_255_255/0.18)]',
-  tinted: 'bg-blue-500/10 text-blue-500 hover:bg-blue-500/15',
+  tinted: 'bg-slate-500/10 text-ink hover:bg-slate-500/15',
   secondary: 'bg-navy-800 text-ink shadow-soft hover:bg-navy-700/60',
   gray: 'bg-navy-700/70 text-ink hover:bg-navy-700',
   ghost: 'text-slate-400 hover:text-ink hover:bg-navy-700/60',
-  plain: 'text-blue-500 hover:text-blue-400',
+  plain: 'text-ink hover:text-slate-400',
   danger: 'bg-red-500/10 text-red-500 hover:bg-red-500/15',
   dangerSolid: 'bg-red-500 text-white hover:opacity-90 shadow-sm',
   success: 'bg-emerald-500 text-white hover:opacity-90 shadow-sm',

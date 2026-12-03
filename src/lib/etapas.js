@@ -1,6 +1,6 @@
 // ETAPAS, PRÓXIMA AÇÃO E URGÊNCIA — o que os cards e a lista mostram para
 // dizer "em que pé está" cada processo sem precisar abrir a ficha.
-import { draftJaCumprido, etapaFeita, exportSteps, getProcessProgress, identificacaoUnidade, stepsChecklistImport } from './processos'
+import { draftJaCumprido, etapaExportFeita, etapaFeita, exportSteps, getProcessProgress, identificacaoUnidade, stepsChecklistImport } from './processos'
 
 export { etapaFeita }
 
@@ -58,9 +58,9 @@ const passos = (proc) => {
   return exportSteps.map((step) => ({
     id: step.id,
     label: step.label,
-    agendamento: true,
+    agendamento: !step.semData,
     data: (ct) => ct[step.id],
-    feita: (ct) => ct[step.check] === 'true',
+    feita: (ct) => etapaExportFeita(ct, step),
     acao: `Agendar ${step.label.toLowerCase()}`,
     evento: step.label,
   }))
@@ -70,6 +70,13 @@ const passos = (proc) => {
 export const etapasProcesso = (proc) => {
   const cts = proc.containers || []
   return passos(proc).map((p) => ({ id: p.id, label: p.label, feitos: cts.filter(p.feita).length, total: cts.length }))
+}
+
+// Total de etapas do processo (somando os contêineres). É a conta mostrada no
+// cartão, na tabela e na ficha.
+export const contagemEtapas = (proc) => {
+  const etapas = etapasProcesso(proc)
+  return { feitas: etapas.reduce((s, e) => s + e.feitos, 0), total: etapas.reduce((s, e) => s + e.total, 0) }
 }
 
 // Etapas de UM contêiner: quantas já foram feitas e quantas existem.
@@ -196,3 +203,24 @@ export const proximoPrazo = (proc) => {
   const pendentes = compromissos(proc).filter((c) => c.pendente).map((c) => c.t)
   return pendentes.length ? Math.min(...pendentes) : null
 }
+
+// ORDEM DOS CONTÊINERES: o menor horário agendado do contêiner (carregamento e
+// devolução na importação; vazio, estufagem e depósito do cheio na exportação),
+// esteja a etapa cumprida ou não: marcar uma etapa como feita não pode mudar o
+// contêiner de lugar. Deadlines não entram. null se não há data.
+export const primeiroAgendamento = (proc, ct) => {
+  const datas = passos(proc)
+    .filter((p) => p.agendamento)
+    .map((p) => dataValida(p.data(ct)))
+    .filter((t) => t !== null)
+  return datas.length ? Math.min(...datas) : null
+}
+
+// Cópia dos contêineres em ordem de data (quem tem agendamento mais cedo
+// primeiro; sem data no fim; empate mantém a ordem gravada). Só para
+// exibição: o que está gravado no processo não muda.
+export const ordenarContainers = (proc) =>
+  (proc.containers || [])
+    .map((ct, i) => ({ ct, i, t: primeiroAgendamento(proc, ct) ?? Infinity }))
+    .sort((a, b) => (a.t === b.t ? a.i - b.i : a.t - b.t))
+    .map(({ ct }) => ct)

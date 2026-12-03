@@ -1,5 +1,5 @@
 import { Command } from 'cmdk'
-import { Archive, Building2, House, CornerDownLeft, ListChecks, Mail, LogOut, Moon, Plus, ReceiptText, Route, Search } from 'lucide-react'
+import { Archive, Building2, ClipboardList, House, CornerDownLeft, ListChecks, Mail, LogOut, Moon, Plus, ReceiptText, Search } from 'lucide-react'
 import { ExportIcon, ImportIcon } from './ui/icons'
 import Modal from './ui/Modal'
 
@@ -35,7 +35,7 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
           <Command.Input
             data-autofocus
             placeholder="Buscar processo, contêiner, cliente ou ação…"
-            className="h-14 w-full bg-transparent text-[19px] font-light text-ink outline-none placeholder:text-slate-500"
+            className="h-14 w-full bg-transparent text-[20px] font-light text-ink outline-none placeholder:text-slate-500"
           />
           <span className="kbd">Esc</span>
         </div>
@@ -46,7 +46,7 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
             {ordenados.map((p) => {
               const titulo = (p.type === 'import' ? p.importador : p.exportador) || 'Sem nome'
               const doc = docDe(p)
-              const busca = [titulo, p.armador, doc, p.referencia, p.navio, p.motorista, p.placas, p.carga, ...(p.containers || []).flatMap((c) => [c.numero, c.motorista, c.placas])]
+              const busca = [titulo, p.armador, doc, p.referencia, p.navio, p.motorista, p.placas, p.placaCavalo, p.placaCarreta, p.carga, ...(p.containers || []).flatMap((c) => [c.numero, c.motorista, c.placas, c.placaCavalo, c.placaCarreta])]
                 .filter(Boolean)
                 .join(' ')
               const Icon = p.status === 'archived' ? Archive : p.type === 'import' ? ImportIcon : ExportIcon
@@ -57,7 +57,7 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
                   onSelect={() => onOpenProcess(p.id)}
                   className="group flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5"
                 >
-                  <div className={`cmdk-icon flex size-8 shrink-0 items-center justify-center rounded-lg ${p.status === 'archived' ? 'bg-slate-500/10 text-slate-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                  <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-500/10 ${p.status === 'archived' ? 'text-slate-500' : 'text-ink'}`}>
                     <Icon className="size-4" strokeWidth={2.25} />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -81,7 +81,7 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
                   onSelect={() => onOpenFrete(f.id)}
                   className="group flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5"
                 >
-                  <div className="cmdk-icon flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-500/12 text-slate-400">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-500/12 text-slate-400">
                     <Building2 className="size-4" strokeWidth={2.25} />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -97,12 +97,13 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
           <Command.Group heading="Ações">
             <Item icon={Plus} value="novo processo criar" onSelect={actions.novo} hint="N">Novo processo</Item>
             <Item icon={House} value="ir inicio pagina inicial agenda hoje" onSelect={() => actions.aba('inicio')} hint="H">Ir para o Início</Item>
-            <Item icon={ImportIcon} value="ir importações" onSelect={() => actions.aba('import')} hint="1">Ir para Importações</Item>
-            <Item icon={ExportIcon} value="ir exportações" onSelect={() => actions.aba('export')} hint="2">Ir para Exportações</Item>
-            <Item icon={Archive} value="ir arquivados" onSelect={() => actions.aba('archive')} hint="3">Ir para Arquivados</Item>
-            <Item icon={Mail} value="status para clientes enviar email e-mail atualizacao" onSelect={() => actions.aba('status')} hint="4">Enviar status para clientes</Item>
-            <Item icon={ReceiptText} value="ir cte fretes tabela de frete clientes" onSelect={() => actions.aba('fretes')} hint="5">Ir para Fretes para CTE</Item>
-            <Item icon={Route} value="ir pedagios rotas e valores eixos" onSelect={() => actions.aba('pedagios')} hint="6">Ir para Rotas e Valores de Pedágio</Item>
+            <Item icon={ClipboardList} value="ir pendencias tarefas do dia a fazer" onSelect={() => actions.aba('pendencias')} hint="1">Ir para Pendências</Item>
+            <Item icon={Plus} value="nova pendencia tarefa criar" onSelect={actions.novaPendencia}>Nova pendência</Item>
+            <Item icon={ImportIcon} value="ir importações" onSelect={() => actions.aba('import')} hint="2">Ir para Importações</Item>
+            <Item icon={ExportIcon} value="ir exportações" onSelect={() => actions.aba('export')} hint="3">Ir para Exportações</Item>
+            <Item icon={Archive} value="ir arquivados" onSelect={() => actions.aba('archive')} hint="4">Ir para Arquivados</Item>
+            <Item icon={Mail} value="status para clientes enviar email e-mail atualizacao" onSelect={() => actions.aba('status')} hint="5">Enviar status para clientes</Item>
+            <Item icon={ReceiptText} value="ir cte fretes tabela de frete clientes" onSelect={() => actions.aba('fretes')} hint="6">Ir para Fretes para CTE</Item>
             <Item icon={ListChecks} value="gerenciar cadastros terminais armadores tipos" onSelect={actions.cadastros}>Gerenciar cadastros</Item>
             <Item icon={Moon} value="alternar tema modo escuro claro" onSelect={actions.tema}>Alternar modo claro/escuro</Item>
             <Item icon={LogOut} value="sair logout" onSelect={actions.sair}>Sair</Item>

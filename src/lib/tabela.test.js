@@ -20,7 +20,8 @@ const ids = (linhas) => linhas.map((l) => l.id)
 
 describe('colunas da tabela', () => {
   it('lista as colunas na ordem da tela', () => {
-    expect(COLUNAS.map((c) => c.id)).toEqual(['cliente', 'documento', 'conteiner', 'armador', 'transporte', 'etapas', 'acao', 'prazo'])
+    expect(COLUNAS.map((c) => c.id)).toEqual(['cliente', 'documento', 'conteiner', 'transporte', 'etapas', 'acao', 'prazo'])
+    expect(COLUNAS.find((c) => c.id === 'documento').segunda.id).toBe('armador') // segunda linha, ainda ordenável
     expect(COLUNAS.every((c) => c.ordenavel && c.label)).toBe(true)
   })
 })
@@ -38,7 +39,7 @@ describe('linha da tabela', () => {
 
   it('exportação usa o booking como documento', () => {
     const p = { id: 'e1', type: 'export', status: 'active', exportador: 'Café Sul', booking: 'BKG777', armador: 'Maersk', containers: [{ id: 'c1', numero: 'MAEU 765.432-1' }] }
-    expect(linhaDaTabela(p, NOW)).toMatchObject({ tipo: 'export', cliente: 'Café Sul', documento: 'Booking BKG777', conteiner: 'MAEU 765.432-1', etapasTotal: 3 })
+    expect(linhaDaTabela(p, NOW)).toMatchObject({ tipo: 'export', cliente: 'Café Sul', documento: 'Booking BKG777', conteiner: 'MAEU 765.432-1', etapasTotal: 7 })
   })
 
   it('carga solta mostra a descrição da carga no lugar do contêiner', () => {

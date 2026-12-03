@@ -1,8 +1,8 @@
 // IMAGEM DE STATUS: cartão nas cores da empresa, desenhado num <canvas>,
 // para copiar e colar no e-mail do cliente (ou baixar como PNG).
 import { EMPRESA } from '../marca'
-import { dadosDoProcesso } from './status'
-import { ehCargaSolta } from './processos'
+import { dadosDoProcesso, rotuloContainer } from './status'
+import { ehCargaSolta, formatarDataHoraCurta, identificacaoUnidade } from './processos'
 
 // Etapas da barra de progresso por tipo de processo.
 export const etapasDaImagem = (proc) => {
@@ -22,8 +22,13 @@ export const opcoesDeStatus = (proc) => {
       // no e-mail). Sem barra de progresso: pode ir bem antes do embarque
       // (retirada antecipada para cumprir o Draft).
       { id: 'dados', titulo: 'Dados do contêiner', etapa: null, tabela: true, detalhes: 'Segue abaixo dados do container e fotos em anexo para conferência.' },
+      // Vai junto do print do armador: abertura do gate e deadline digitados
+      // viram caixas na imagem (`previsoes`). Pode ser mandado mais de uma vez
+      // quando as datas mudam, por isso sem barra.
+      { id: 'navio', titulo: 'Previsões do navio', etapa: null, previsoes: true, detalhes: 'Conforme print em anexo, seguem abaixo as previsões do navio.' },
       { id: 'rota', titulo: 'Veículo em rota', etapa: 2 },
       { id: 'terminal', titulo: 'Cheio entregue no terminal', etapa: 3 },
+      { id: 'agendamentos', titulo: 'Status dos agendamentos', etapa: null, agendamentos: true, detalhes: 'Segue a programação dos agendamentos.' },
       { id: 'outro', titulo: 'Atualização do processo', etapa: null },
     ]
   }
@@ -33,6 +38,7 @@ export const opcoesDeStatus = (proc) => {
     { id: 'rota', titulo: 'Veículo em rota', etapa: 1 },
     { id: 'entregue', titulo: 'Carga entregue', etapa: 2 },
     { id: 'devolvido', titulo: 'Contêiner devolvido', etapa: 3 },
+    { id: 'agendamentos', titulo: 'Status dos agendamentos', etapa: null, agendamentos: true, detalhes: 'Segue a programação dos agendamentos.' },
     { id: 'outro', titulo: 'Atualização do processo', etapa: null },
   ]
   return proc.finalizacaoVazio === 'baixa' || ehCargaSolta(proc) ? opcoes.filter((o) => o.id !== 'devolvido') : opcoes
@@ -43,11 +49,78 @@ export const dadosDosContainers = (proc) =>
   (proc.containers || []).map((ct) => {
     const tara = String(ct.tara || '').trim()
     return {
-      numero: String(ct.numero || '').trim() || '—',
+      numero: rotuloContainer(ct) || '—',
       tara: /^\d+$/.test(tara) ? `${Number(tara).toLocaleString('pt-BR')} kg` : tara || '—',
       lacre: String(ct.lacre || '').trim() || '—',
     }
   })
+
+// STATUS DOS AGENDAMENTOS: tabela de contêineres e datas. "Cheios" é o
+// carregamento (importação) ou o depósito do cheio (exportação); "vazios" é a
+// devolução do vazio (importação) ou a retirada do vazio (exportação). Na
+// baixa e na carga solta não existe devolução, então só há cheios.
+const semVazios = (proc) => proc.type === 'import' && (proc.finalizacaoVazio === 'baixa' || ehCargaSolta(proc))
+
+const COLUNAS_AGENDAMENTO = {
+  import: { cheios: { id: 'ag_carga', rotulo: 'Carregamento' }, vazios: { id: 'ag_vazio', rotulo: 'Devolução do vazio' }, ordem: ['cheios', 'vazios'] },
+  export: { cheios: { id: 'agCheio', rotulo: 'Depósito do cheio' }, vazios: { id: 'agVazio', rotulo: 'Retirada do vazio' }, ordem: ['vazios', 'cheios'] },
+}
+
+// Opções do seletor "Incluir" (cheios, vazios ou os dois) para o processo.
+export const filtrosDeAgendamento = (proc) =>
+  semVazios(proc)
+    ? [{ value: 'cheios', label: 'Cheios' }]
+    : [{ value: 'cheios', label: 'Cheios' }, { value: 'vazios', label: 'Vazios' }, { value: 'ambos', label: 'Os dois' }]
+
+// Nome da primeira coluna: na carga solta a linha é a carga ("104 caixas"), não um contêiner.
+export const rotuloDaUnidade = (proc) => (ehCargaSolta(proc) ? 'Carga' : 'Contêiner')
+
+// Colunas pedidas e uma linha por contêiner, da menor data (entre as colunas
+// exibidas) para a maior; sem data no fim, empate na ordem gravada.
+export const agendamentosDosContainers = (proc, filtro) => {
+  const cfg = COLUNAS_AGENDAMENTO[proc.type === 'export' ? 'export' : 'import']
+  const pedido = semVazios(proc) ? 'cheios' : filtro
+  const colunas = cfg.ordem.filter((k) => pedido === 'ambos' || pedido === k).map((k) => ({ id: cfg[k].id, rotulo: cfg[k].rotulo }))
+  const dataDe = (ct, id) => (proc.type === 'export' ? ct[id] : ct.checklist?.[id])
+  const linhas = (proc.containers || [])
+    .map((ct, i) => {
+      const tempos = colunas.map((c) => new Date(dataDe(ct, c.id) || '').getTime())
+      const validos = tempos.filter((t) => !isNaN(t))
+      return {
+        i,
+        t: validos.length ? Math.min(...validos) : Infinity,
+        numero: ehCargaSolta(proc) ? identificacaoUnidade(proc, ct) : rotuloContainer(ct) || '—',
+        valores: colunas.map((c) => formatarDataHoraCurta(dataDe(ct, c.id)) || '—'),
+      }
+    })
+    .sort((a, b) => (a.t === b.t ? a.i - b.i : a.t - b.t))
+    .map(({ numero, valores }) => ({ numero, valores }))
+  return { colunas, linhas }
+}
+
+// TABELAS DA IMAGEM: cada coluna ocupa uma fatia da largura (`ini` e `fim`,
+// de 0 a 1) e cada linha é a lista de textos na ordem das colunas.
+export const gradeDosContainers = (proc) => ({
+  colunas: [
+    { rotulo: 'Contêiner', ini: 0, fim: 0.45 },
+    { rotulo: 'Tara', ini: 0.45, fim: 0.7 },
+    { rotulo: 'Lacre', ini: 0.7, fim: 1 },
+  ],
+  linhas: dadosDosContainers(proc).map((l) => [l.numero, l.tara, l.lacre]),
+})
+
+export const gradeDeAgendamentos = (proc, filtro) => {
+  const { colunas, linhas } = agendamentosDosContainers(proc, filtro)
+  const primeira = 0.34
+  const fatia = (1 - primeira) / Math.max(colunas.length, 1)
+  return {
+    colunas: [
+      { rotulo: rotuloDaUnidade(proc), ini: 0, fim: primeira },
+      ...colunas.map((c, k) => ({ rotulo: c.rotulo, ini: primeira + k * fatia, fim: k === colunas.length - 1 ? 1 : primeira + (k + 1) * fatia })),
+    ],
+    linhas: linhas.map((l) => [l.numero, ...l.valores]),
+  }
+}
 
 // Quebra um texto em linhas que caibam na largura (medida injetável para teste).
 export const quebrarLinhas = (texto, largura, medir) => {
@@ -138,10 +211,24 @@ const retanguloArredondado = (ctx, x, y, w, h, r) => {
   ctx.roundRect(x, y, w, h, r)
 }
 
-// Calcula a altura e desenha o cartão. `canvas` é redimensionado.
-export const desenharStatus = (canvas, { proc, titulo, detalhes, etapa, tabela = false, data = new Date() }) => {
+// PREVISÕES DO NAVIO: caixas em destaque, acima de cliente/booking (navio do
+// processo, abertura do gate e deadline digitados). Só entram as preenchidas.
+export const caixasDePrevisao = (proc, { gate = '', deadline = '' } = {}) =>
+  [
+    ['Navio', (proc?.navio || '').trim()],
+    ['Abertura do gate', gate.trim()],
+    ['Deadline', deadline.trim()],
+  ].filter(([, v]) => v)
+
+// Calcula a altura e desenha o cartão. `canvas` é redimensionado. `destaque`:
+// caixas [rótulo, valor] numa fileira ACIMA de cliente/documento (o assunto
+// principal do status, ex.: previsões do navio); com ela, os contêineres
+// saem da fileira de baixo, que fica só com cliente e documento.
+export const desenharStatus = (canvas, { proc, titulo, detalhes, etapa, tabela = false, grade = null, destaque = [], data = new Date() }) => {
   const ctx = canvas.getContext('2d')
-  const { cliente, documento, containers, rotuloUnidade } = dadosDoProcesso(proc)
+  const { cliente, documento, unidades, rotuloUnidade } = dadosDoProcesso(proc)
+  // Tabela abaixo das caixas de dados: a `grade` pedida ou, com `tabela`, a de numeração/tara/lacre.
+  const quadro = grade || (tabela ? gradeDosContainers(proc) : null)
   const M = 36 // margem interna
   const W = LARGURA
   const etapas = etapa === null ? null : etapasDaImagem(proc)
@@ -157,22 +244,25 @@ export const desenharStatus = (canvas, { proc, titulo, detalhes, etapa, tabela =
     ['Cliente', cliente || '—'],
     [documento?.rotulo || 'Documento', documento?.numero || '—'],
     // Um contêiner por linha, para o número não quebrar no meio. Com a
-    // tabela de dados, os contêineres aparecem nela.
-    !tabela && [rotuloUnidade, containers.join('\n') || '—'],
+    // tabela de dados, os contêineres aparecem nela; com destaque, ficam de fora.
+    !quadro && !destaque.length && [rotuloUnidade, unidades.join('\n') || '—'],
   ].filter(Boolean)
-  const linhasTabela = tabela ? dadosDosContainers(proc) : []
-  const alturaTabela = tabela ? 38 + Math.max(linhasTabela.length, 1) * 40 + 6 : 0
-  const colunas = info.length
-  const larguraColuna = (W - 2 * M - (colunas - 1) * 12) / colunas
-  const linhasInfo = info.map(([, v]) => quebrarLinhas(v, larguraColuna - 28, medir(fonte(600, 15))))
-  const alturaInfo = 22 + 20 + Math.max(...linhasInfo.map((l) => l.length)) * 21 + 16
+  const linhasTabela = quadro ? quadro.linhas : []
+  const alturaTabela = quadro ? 38 + Math.max(linhasTabela.length, 1) * 40 + 6 : 0
+  // Cada fileira de caixas divide a largura entre as suas caixas.
+  const fileiras = [destaque, info].filter((f) => f.length).map((caixas) => {
+    const larguraColuna = (W - 2 * M - (caixas.length - 1) * 12) / caixas.length
+    const linhas = caixas.map(([, v]) => quebrarLinhas(v, larguraColuna - 28, medir(fonte(600, 15))))
+    return { caixas, larguraColuna, linhas, altura: 22 + 20 + Math.max(...linhas.map((l) => l.length)) * 21 + 16 }
+  })
+  const alturaInfo = fileiras.reduce((s, f) => s + f.altura, 0) + (fileiras.length - 1) * 12
 
   const H_TOPO = 92
   let altura = H_TOPO + 34 + 18 + linhasTitulo.length * 36
   if (etapas) altura += 30 + 62
   if (linhasDetalhes.length) altura += 22 + linhasDetalhes.length * 25
   altura += 28 + alturaInfo + 28 + 1 + 44
-  if (tabela) altura += 12 + alturaTabela
+  if (quadro) altura += 12 + alturaTabela
 
   canvas.width = W * ESCALA
   canvas.height = Math.ceil(altura) * ESCALA
@@ -311,40 +401,38 @@ export const desenharStatus = (canvas, { proc, titulo, detalhes, etapa, tabela =
 
   // Dados do processo em caixinhas.
   y += 28
-  info.forEach(([rotulo], i) => {
-    const x = M + i * (larguraColuna + 12)
-    ctx.fillStyle = COR.fundoInfo
-    retanguloArredondado(ctx, x, y, larguraColuna, alturaInfo, 12)
-    ctx.fill()
-    ctx.font = fonte(600, 11)
-    ctx.fillStyle = COR.cinzaClaro
-    ctx.letterSpacing = '1px'
-    ctx.fillText(rotulo.toUpperCase(), x + 14, y + 24)
-    ctx.letterSpacing = '0px'
-    ctx.font = fonte(600, 15)
-    ctx.fillStyle = COR.tinta
-    linhasInfo[i].forEach((linha, j) => ctx.fillText(linha, x + 14, y + 46 + j * 21))
+  fileiras.forEach(({ caixas, larguraColuna, linhas, altura: alturaFileira }, f) => {
+    if (f > 0) y += 12
+    caixas.forEach(([rotulo], i) => {
+      const x = M + i * (larguraColuna + 12)
+      ctx.fillStyle = COR.fundoInfo
+      retanguloArredondado(ctx, x, y, larguraColuna, alturaFileira, 12)
+      ctx.fill()
+      ctx.font = fonte(600, 11)
+      ctx.fillStyle = COR.cinzaClaro
+      ctx.letterSpacing = '1px'
+      ctx.fillText(rotulo.toUpperCase(), x + 14, y + 24)
+      ctx.letterSpacing = '0px'
+      ctx.font = fonte(600, 15)
+      ctx.fillStyle = COR.tinta
+      linhas[i].forEach((linha, j) => ctx.fillText(linha, x + 14, y + 46 + j * 21))
+    })
+    y += alturaFileira
   })
-  y += alturaInfo
 
-  // Tabela com numeração, tara e lacre de cada contêiner.
-  if (tabela) {
+  // Tabela (numeração, tara e lacre; ou os agendamentos de cada contêiner).
+  if (quadro) {
     y += 12
     const largura = W - 2 * M
     const util = largura - 32
     ctx.fillStyle = COR.fundoInfo
     retanguloArredondado(ctx, M, y, largura, alturaTabela, 12)
     ctx.fill()
-    // [rótulo, campo, início da coluna (fração), fim da coluna (fração)]
-    const cols = [
-      ['Contêiner', 'numero', 0, 0.45],
-      ['Tara', 'tara', 0.45, 0.7],
-      ['Lacre', 'lacre', 0.7, 1],
-    ]
+    const cols = quadro.colunas // { rotulo, ini, fim }: fatia da largura útil, de 0 a 1
     ctx.font = fonte(600, 11)
     ctx.fillStyle = COR.cinzaClaro
     ctx.letterSpacing = '1px'
-    cols.forEach(([rotulo, , ini]) => ctx.fillText(rotulo.toUpperCase(), M + 16 + ini * util, y + 25))
+    cols.forEach((c) => ctx.fillText(c.rotulo.toUpperCase(), M + 16 + c.ini * util, y + 25))
     ctx.letterSpacing = '0px'
     ctx.font = fonte(600, 15)
     linhasTabela.forEach((linha, i) => {
@@ -352,12 +440,12 @@ export const desenharStatus = (canvas, { proc, titulo, detalhes, etapa, tabela =
       ctx.fillStyle = COR.linha
       ctx.fillRect(M + 16, ly, util, 1)
       ctx.fillStyle = COR.tinta
-      cols.forEach(([, campo, ini, fim]) => {
+      cols.forEach((c, k) => {
         // Corta com "…" se não couber na coluna.
-        const max = (fim - ini) * util - 12
-        let texto = linha[campo]
+        const max = (c.fim - c.ini) * util - 12
+        let texto = String(linha[k])
         while (texto.length > 1 && ctx.measureText(texto).width > max) texto = `${texto.slice(0, -2)}…`
-        ctx.fillText(texto, M + 16 + ini * util, ly + 26)
+        ctx.fillText(texto, M + 16 + c.ini * util, ly + 26)
       })
     })
     y += alturaTabela

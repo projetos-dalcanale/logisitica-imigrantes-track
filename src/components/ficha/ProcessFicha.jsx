@@ -4,9 +4,11 @@ import { Archive, ArchiveRestore, CirclePlus, FileText, Mail } from 'lucide-reac
 import { ExportIcon, ImportIcon } from '../ui/icons'
 import { useToast } from '../../contexts/ToastContext'
 import { useDialog } from '../../contexts/DialogContext'
-import { draftAlertConfig, ehCargaSolta, formatarDataHoraCurta, formatarPlacas, getDraftDeadlineInfo, getProcessProgress } from '../../lib/processos'
+import { draftAlertConfig, ehCargaSolta, formatarDataHoraCurta, formatarPlacas, getDraftDeadlineInfo, temPlacasAntigas, transportePorContainer } from '../../lib/processos'
+import { contagemEtapas, ordenarContainers } from '../../lib/etapas'
 import { adicionarContainer, atualizarProcesso, excluirProcesso } from '../../lib/processActions'
 import { exportarProcessoPDF } from '../../lib/exportar'
+import { mensagemDeErro } from '../../lib/mensagens'
 import { secoesDaFicha } from '../../lib/ficha'
 import AutoSaveInput from '../AutoSaveInput'
 import { DraftIcon } from '../ProcessCard'
@@ -39,9 +41,11 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
   }, [])
   const isImport = proc.type === 'import'
   const archived = proc.status === 'archived'
-  const containers = proc.containers || []
+  // Na ordem das datas de agendamento (só na tela; o gravado não muda).
+  const containers = ordenarContainers(proc)
   const draftInfo = getDraftDeadlineInfo(proc)
-  const progress = getProcessProgress(proc)
+  const { feitas, total } = contagemEtapas(proc)
+  const progress = total ? (feitas / total) * 100 : 0
   const title = isImport ? proc.importador || 'Processo de importação' : proc.exportador || 'Processo de exportação'
   const saveProcField = (field) => (v) => atualizarProcesso(proc.id, { [field]: v })
   const secoes = secoesDaFicha(proc)
@@ -56,7 +60,22 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
     if (!ok) return
     await atualizarProcesso(proc.id, { status })
     onClose()
-    showToast(arquivar ? 'Processo arquivado.' : 'Processo restaurado para Ativos.')
+    showToast(arquivar ? 'Processo arquivado.' : 'Processo restaurado para Ativos.', 'success', {
+      chave: `processo-${proc.id}`,
+      detalhe: title,
+      acao: { rotulo: 'Desfazer', onClick: () => desfazerStatus(proc.status) },
+    })
+  }
+
+  // A ficha já fechou: volta o processo para onde estava (e avisa se não der).
+  const desfazerStatus = async (anterior) => {
+    try {
+      await atualizarProcesso(proc.id, { status: anterior })
+      showToast(anterior === 'archived' ? 'Processo de volta em Arquivados.' : 'Processo de volta na lista.')
+    } catch (error) {
+      console.error('Erro ao desfazer:', error)
+      showToast(mensagemDeErro('desfazer', error), 'error')
+    }
   }
 
   // A confirmação acontece no próprio botão (lixeira → ✓/✕). Espera o check
@@ -69,12 +88,13 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
         showToast('Processo excluído.')
       } catch (error) {
         console.error('Erro ao excluir:', error)
-        showToast('Não foi possível excluir. Verifique as regras de segurança do Firestore.', 'error')
+        showToast(mensagemDeErro('excluir o processo', error), 'error')
       }
     }, 700)
   }
 
-  const resumoTransporte = [proc.motorista, formatarPlacas(proc.placas)].filter(Boolean).join(' · ')
+  const transporte = transportePorContainer(proc)[0]
+  const resumoTransporte = [transporte.motorista, formatarPlacas(transporte.placas)].filter(Boolean).join(' · ')
   const agCarga = formatarDataHoraCurta(containers[0]?.checklist?.ag_carga)
   const resumoObservacoes = (proc.observacoes || '').replace(/\s+/g, ' ').trim().slice(0, 70)
 
@@ -87,19 +107,19 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
               <div className="mb-1 flex items-center gap-1.5 text-[13px] font-medium text-slate-400">
                 {isImport ? <ImportIcon className="size-3.5" strokeWidth={2.4} /> : <ExportIcon className="size-3.5" strokeWidth={2.4} />}
                 {isImport ? 'Importação' : 'Exportação'}
-                {archived && <span className="ml-1 rounded-full bg-slate-500/15 px-2 py-px text-[11px]">Arquivado</span>}
+                {archived && <span className="ml-1 rounded-full bg-slate-500/15 px-2 py-px text-[12px]">Arquivado</span>}
               </div>
-              <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.025em] text-ink">{title}</h2>
+              <h2 className="font-display text-[20px] font-bold leading-tight tracking-[-0.025em] text-ink">{title}</h2>
               <div className="mt-3 flex items-center gap-3">
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-500/15">
                   <motion.div
-                    className={`h-full rounded-full ${progress === 100 ? 'bg-emerald-500' : 'bg-blue-500'}`}
+                    className={`h-full rounded-full ${progress === 100 ? 'bg-emerald-500' : 'bg-slate-400'}`}
                     initial={false}
                     animate={{ width: `${progress}%` }}
                     transition={{ type: 'spring', stiffness: 120, damping: 22 }}
                   />
                 </div>
-                <span className="text-xs font-medium tabular-nums text-slate-400">{progress}%</span>
+                <span className="text-xs font-medium tabular-nums text-slate-400">{total ? `${feitas} de ${total} etapas` : 'Sem etapas'}</span>
               </div>
             </div>
 
@@ -121,7 +141,12 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
               {containers.length <= 1 && (
                 <SecaoFicha id="transporte" kind="transporte" titulo="Transporte" resumo={resumoTransporte}>
                   <Row label="Motorista"><AutoSaveInput type="text" placeholder="Nome" maxLength={150} value={proc.motorista} disabled={archived} onSave={saveProcField('motorista')} className={plainRight} /></Row>
-                  <Row label="Placas"><AutoSaveInput type="text" placeholder="ABC1D23" maxLength={150} value={proc.placas} disabled={archived} onSave={saveProcField('placas')} className={plainRight} /></Row>
+                  <Row label="Placa cavalo"><AutoSaveInput type="text" placeholder="ABC1D23" maxLength={20} value={proc.placaCavalo} disabled={archived} onSave={saveProcField('placaCavalo')} className={plainRight} /></Row>
+                  <Row label="Placa carreta"><AutoSaveInput type="text" placeholder="XYZ9K88" maxLength={20} value={proc.placaCarreta} disabled={archived} onSave={saveProcField('placaCarreta')} className={plainRight} /></Row>
+                  {/* Texto antigo de placas: aparece só enquanto cavalo e carreta estão vazios. */}
+                  {temPlacasAntigas(proc) && (
+                    <Row label="Placas (antigo)"><AutoSaveInput type="text" placeholder="ABC1D23" maxLength={150} value={proc.placas} disabled={archived} onSave={saveProcField('placas')} className={plainRight} /></Row>
+                  )}
                 </SecaoFicha>
               )}
 
@@ -158,7 +183,7 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
                   <button
                     type="button"
                     onClick={() => adicionarContainer(proc)}
-                    className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-[15px] text-blue-500 transition-colors hover:bg-navy-700/40"
+                    className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-[15px] font-medium text-ink transition-colors hover:bg-navy-700/40"
                   >
                     <CirclePlus className="size-5 fill-emerald-500 text-white dark:text-navy-800" strokeWidth={2} />
                     Adicionar contêiner

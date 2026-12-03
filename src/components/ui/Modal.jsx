@@ -5,7 +5,7 @@ import { Drawer } from 'vaul'
 import { useIsPhone } from '../../hooks/useMediaQuery'
 
 const SIZES = {
-  alert: 'max-w-[300px] rounded-[18px]',
+  alert: 'max-w-[300px] rounded-card',
   sm: 'sm:max-w-[420px]',
   md: 'sm:max-w-lg',
   lg: 'sm:max-w-2xl',
@@ -47,7 +47,7 @@ function PhoneSheet({ onClose, title, description, grouped, children }) {
         <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40" />
         <Drawer.Content
           onOpenAutoFocus={autoFocus}
-          className={`fixed inset-x-0 bottom-0 z-50 flex h-[94dvh] flex-col overflow-hidden rounded-t-[14px] outline-none ${grouped ? 'bg-navy-900' : 'bg-navy-800'}`}
+          className={`fixed inset-x-0 bottom-0 z-50 flex h-[94dvh] flex-col overflow-hidden rounded-t-card outline-none ${grouped ? 'bg-navy-900' : 'bg-navy-800'}`}
         >
           <div aria-hidden className="mx-auto mb-1 mt-2 h-[5px] w-9 shrink-0 rounded-full bg-slate-500/40" />
           <Drawer.Title className="sr-only">{title}</Drawer.Title>
@@ -57,6 +57,11 @@ function PhoneSheet({ onClose, title, description, grouped, children }) {
       </Drawer.Portal>
     </Drawer.Root>
   )
+}
+
+// Fechar um aviso (toast) que está por cima não conta como clique fora da janela.
+const ignorarAvisos = (e) => {
+  if (e.target?.closest?.('[data-aviso]') || e.detail?.originalEvent?.target?.closest?.('[data-aviso]')) e.preventDefault()
 }
 
 // Janela modal acessível (foco preso dentro, Esc fecha, leitor de tela) com
@@ -83,10 +88,10 @@ export default function Modal({ onClose, title, description, size = 'md', sheet 
           />
         </Dialog.Overlay>
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
-          <Dialog.Content asChild forceMount onOpenAutoFocus={autoFocus}>
+          <Dialog.Content asChild forceMount onOpenAutoFocus={autoFocus} onInteractOutside={ignorarAvisos}>
             <motion.div
               tabIndex={-1}
-              className={`pointer-events-auto relative flex max-h-[88vh] w-full flex-col overflow-hidden rounded-2xl shadow-float outline-none ring-[0.5px] ring-black/5 dark:ring-white/10 ${grouped ? 'bg-navy-900' : 'bg-navy-800'} ${SIZES[size]} ${className}`}
+              className={`pointer-events-auto relative flex max-h-[88vh] w-full flex-col overflow-hidden rounded-card shadow-float outline-none ring-[0.5px] ring-black/5 dark:ring-white/10 ${grouped ? 'bg-navy-900' : 'bg-navy-800'} ${SIZES[size]} ${className}`}
               initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 4, transition: { duration: 0.14 } }}

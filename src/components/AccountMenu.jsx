@@ -22,7 +22,7 @@ function Item({ icon: Icon, children, onClick, danger }) {
     <button
       type="button"
       onClick={onClick}
-      className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors hover:bg-blue-500 hover:text-white ${danger ? 'text-red-500' : 'text-ink'}`}
+      className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors hover:bg-slate-500/12 ${danger ? 'text-red-500' : 'text-ink'}`}
     >
       <Icon className="size-4 opacity-80" strokeWidth={1.9} />
       {children}
@@ -36,7 +36,7 @@ function Aparencia({ isDark, onToggleTheme, accent, onAccentChange }) {
   const rotulo = useId()
   return (
     <div className="px-2.5 pb-2 pt-1">
-      <div className="pb-1.5 text-[11px] font-medium text-slate-500">Aparência</div>
+      <div className="pb-1.5 text-[12px] font-medium text-slate-500">Aparência</div>
       <Segmented
         size="sm"
         value={isDark ? 'escuro' : 'claro'}
@@ -46,7 +46,7 @@ function Aparencia({ isDark, onToggleTheme, accent, onAccentChange }) {
           { value: 'escuro', label: 'Escuro', icon: Moon },
         ]}
       />
-      <div className="pb-1.5 pt-2.5 text-[11px] font-medium text-slate-500" id={rotulo}>Cor de destaque</div>
+      <div className="pb-1.5 pt-2.5 text-[12px] font-medium text-slate-500" id={rotulo}>Cor de destaque</div>
       <div role="radiogroup" aria-labelledby={rotulo} className="flex gap-2.5 px-0.5">
         {CORES.map((c) => {
           const ativa = c.id === accent
@@ -129,7 +129,7 @@ export default function AccountMenu({ trigger, isDark, onToggleTheme, accent, on
             <Avatar nome={nomeExibido} />
             <div className="min-w-0">
               <div className="truncate text-[13px] font-medium text-ink">{nomeExibido}</div>
-              <div className="truncate text-[11px] text-slate-500">{user.email}</div>
+              <div className="truncate text-[12px] text-slate-500">{user.email}</div>
             </div>
           </div>
           <div className="my-1 h-px bg-slate-700" />

@@ -23,10 +23,10 @@ export default function Compromisso({ item, atrasado, onOpen, now }) {
         {atrasado ? quandoRelativo(item.t, now) : hora(item.t)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14.5px] font-medium text-ink">
+        <span className="block truncate text-[15px] font-medium text-ink">
           {item.rotulo} <span className="font-normal text-slate-400">· {cliente || 'Sem nome'}</span>
         </span>
-        <span className="flex items-center gap-1.5 truncate text-[12.5px] text-slate-500">
+        <span className="flex items-center gap-1.5 truncate text-[13px] text-slate-500">
           <Icon className="size-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span className="truncate font-mono">{item.numero || 'Sem contêiner'}</span>
         </span>

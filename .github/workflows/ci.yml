@@ -1,7 +1,8 @@
 # Verificação automática: roda em todo Pull Request e em cada push no main e
 # no teste. O main exige que ela passe antes do merge (proteção de branch).
-# Inclui os testes de tela (e2e/): o app abre num navegador de verdade,
-# ligado ao emulador do Firebase (dados fictícios, nada de produção).
+# Os testes de tela (e2e/) rodam só no Pull Request: o app abre num navegador
+# de verdade, ligado ao emulador do Firebase (dados fictícios, nada de
+# produção). No main e no teste roda só a parte rápida.
 name: Verificação
 
 on:
@@ -32,12 +33,14 @@ jobs:
       - name: Build
         run: npm run build
 
-      # ---- Testes de tela ----
+      # ---- Testes de tela (só no Pull Request) ----
       - uses: actions/setup-java@v6
+        if: github.event_name == 'pull_request'
         with:
           distribution: temurin
           java-version: '21'
       - name: Guardar os emuladores do Firebase entre execuções
+        if: github.event_name == 'pull_request'
         uses: actions/cache@v6
         with:
           path: ~/.cache/firebase/emulators
@@ -47,11 +50,13 @@ jobs:
       # rodar `npm install` aqui, senão o npm recalcula a árvore inteira e pode
       # pegar versões recém-publicadas (já quebrou assim).
       - name: Preparar testes de tela
+        if: github.event_name == 'pull_request'
         run: npx playwright install --with-deps chromium
       - name: Testes de tela
+        if: github.event_name == 'pull_request'
         run: npm run e2e
       - name: Relatório dos testes de tela (só quando falham)
-        if: failure()
+        if: failure() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: relatorio-testes-de-tela

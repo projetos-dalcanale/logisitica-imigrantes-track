@@ -48,7 +48,7 @@ function FreteRow({ frete, onOpen }) {
       </div>
       {temValorEmReais && (
         <div className="max-w-[45%] shrink-0 text-right">
-          <div className="truncate text-[11px] text-slate-500">Total</div>
+          <div className="truncate text-[12px] text-slate-500">Total</div>
           <div className="font-display text-[17px] font-semibold tracking-[-0.01em] tabular-nums text-ink">
             <span className="mr-0.5 text-[12px] font-medium text-slate-400">R$</span>
             {formatarValor(totalFrete(campos))}
@@ -80,8 +80,8 @@ export default function FreteList({ fretes, loading, erro, onOpen, onNew, search
       <div className="card flex gap-3 p-5 text-sm">
         <CircleAlert className="mt-0.5 size-5 shrink-0 text-yellow-500" />
         <div>
-          <p className="font-semibold text-ink">A tabela de fretes ainda não está liberada no banco de dados.</p>
-          <p className="mt-1 text-slate-400">Publique as regras atualizadas do Firestore (arquivo firestore_1.rules, trecho “fretes”) no Console do Firebase.</p>
+          <p className="font-semibold text-ink">Sua conta não tem acesso à tabela de fretes.</p>
+          <p className="mt-1 text-slate-400">Fale com o administrador do LogiTrack para liberar o acesso e depois recarregue a página.</p>
         </div>
       </div>
     )
@@ -110,19 +110,21 @@ export default function FreteList({ fretes, loading, erro, onOpen, onNew, search
           <EmptyState art="tabela" title="Nenhum frete cadastrado" description="Cadastre o primeiro cliente para tirar a tabela de fretes do papel." action={<Button size="sm" icon={Plus} onClick={onNew}>Novo cliente</Button>} />
         )
       ) : (
-        <div className="space-y-5">
-          {grupos.map((g) => (
-            <motion.section key={g.letra} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-              <h3 className="mb-1.5 px-4 text-[13px] font-semibold text-slate-400">{g.letra}</h3>
-              <div className="card divide-y divide-slate-700/80 overflow-hidden">
-                {g.itens.map((f) => (
-                  <FreteRow key={f.id} frete={f} onOpen={onOpen} />
-                ))}
-              </div>
-            </motion.section>
-          ))}
+        <>
+          <div className="gap-x-4 xl:columns-2">
+            {grupos.map((g) => (
+              <motion.section key={g.letra} className="mb-5 break-inside-avoid" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
+                <h3 className="mb-1.5 px-4 text-[13px] font-semibold text-slate-400">{g.letra}</h3>
+                <div className="card divide-y divide-slate-700/80 overflow-hidden">
+                  {g.itens.map((f) => (
+                    <FreteRow key={f.id} frete={f} onOpen={onOpen} />
+                  ))}
+                </div>
+              </motion.section>
+            ))}
+          </div>
           <p className="text-center text-[13px] text-slate-500">{visiveis.length} {visiveis.length === 1 ? 'cliente' : 'clientes'}</p>
-        </div>
+        </>
       )}
     </>
   )

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { agendaDoDia, grupoUrgencia, processoConcluido } from '../../src/lib/etapas'
 import { getDraftDeadlineInfo, validarNumeroContainer } from '../../src/lib/processos'
-import { FRETES, PEDAGIOS, gerarArquivados, gerarProcessos } from './dados-demo.mjs'
+import { FRETES, gerarArquivados, gerarProcessos } from './dados-demo.mjs'
 
 // Quarta-feira, 10h, horário local: os compromissos "de hoje" são à tarde.
 const AGORA = new Date(2026, 9, 14, 10, 0, 0)
@@ -55,20 +55,16 @@ describe('dados fictícios da instância modelo', () => {
     expect(imports.some((p) => p.containers.length > 1 && p.containers.some((c) => c.motorista))).toBe(true)
   })
 
-  it('fretes e pedágios satisfazem as regras de gravação', () => {
+  it('fretes satisfazem as regras de gravação', () => {
     FRETES.forEach((f) => {
       expect(typeof f.cliente).toBe('string')
       expect(f.cliente.length).toBeGreaterThan(0)
       expect(Array.isArray(f.campos)).toBe(true)
     })
-    PEDAGIOS.forEach((p) => {
-      expect(p.origem.length).toBeGreaterThan(0)
-      expect(p.destino.length).toBeGreaterThan(0)
-    })
   })
 
   it('não carrega nome de empresa, pessoa ou valor reais do cliente de produção', () => {
-    const texto = JSON.stringify([todos, FRETES, PEDAGIOS])
+    const texto = JSON.stringify([todos, FRETES])
     expect(texto).not.toMatch(/imigrantes/i)
   })
 })

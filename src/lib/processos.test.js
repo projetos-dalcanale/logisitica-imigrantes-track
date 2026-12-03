@@ -18,6 +18,16 @@ import {
   identificacaoUnidade,
   fixarCargaEntregue,
   importChecklistSteps,
+  terminalDevolucao,
+  terminaisDeDevolucao,
+  limparTerminaisDevolucao,
+  atualizacaoDosDetalhes,
+  linhasDePlacas,
+  temPlacasAntigas,
+  sugestaoDePlaca,
+  exportSteps,
+  etapaExportFeita,
+  aplicarEtapasExport,
 } from './processos'
 
 const DIA = 86400000
@@ -157,8 +167,64 @@ describe('progresso do processo', () => {
 
   it('exportação: conta só as etapas marcadas (prazos são informativos)', () => {
     const ct = { deadlineDraft: 'x', deadlineCarga: 'x', agVazio: 'x', agVazioCheck: 'true', estufagem: 'x', agCheio: 'x' }
-    expect(getProcessProgress({ type: 'export', containers: [ct] })).toBe(33)
-    expect(getProcessProgress({ type: 'export', containers: [{ ...ct, estufagemCheck: 'true', agCheioCheck: 'true' }] })).toBe(100)
+    expect(getProcessProgress({ type: 'export', containers: [ct] })).toBe(14) // 1 de 7
+    expect(getProcessProgress({ type: 'export', containers: [{ ...ct, estufagemCheck: 'true', cteCheck: 'true' }] })).toBe(43) // 3 de 7
+  })
+
+  it('exportação de antes dos documentos: com o cheio depositado continua em 100%', () => {
+    const ct = { agVazioCheck: 'true', estufagemCheck: 'true', agCheioCheck: 'true' }
+    expect(getProcessProgress({ type: 'export', containers: [ct] })).toBe(100)
+  })
+})
+
+describe('documentos da exportação', () => {
+  const passo = (id) => exportSteps.find((s) => s.id === id)
+  const NOVO = { cteCheck: '', ciotCheck: '', mdfeCheck: '', encerrarMdfeCheck: '' }
+  const documentos = ['gerar_cte', 'gerar_ciot', 'gerar_mdfe', 'encerrar_mdfe'].map(passo)
+
+  it('ficam entre a estufagem e o depósito; o encerramento vem depois dele', () => {
+    expect(exportSteps.map((s) => s.id)).toEqual(['agVazio', 'estufagem', 'gerar_cte', 'gerar_ciot', 'gerar_mdfe', 'agCheio', 'encerrar_mdfe'])
+  })
+
+  it('contêiner antigo: sem os campos, conta como feito só com o cheio depositado', () => {
+    expect(documentos.every((s) => etapaExportFeita({ agCheioCheck: 'true' }, s))).toBe(true)
+    expect(documentos.some((s) => etapaExportFeita({ agCheioCheck: '' }, s))).toBe(false)
+  })
+
+  it('a regra de contêiner antigo não vale para as etapas que já existiam', () => {
+    expect(etapaExportFeita({ agCheioCheck: 'true' }, passo('estufagem'))).toBe(false)
+  })
+
+  it('com o campo gravado, vale só o que foi marcado', () => {
+    expect(etapaExportFeita({ ...NOVO, agCheioCheck: 'true' }, passo('gerar_cte'))).toBe(false)
+    expect(etapaExportFeita({ ...NOVO, cteCheck: 'true' }, passo('gerar_cte'))).toBe(true)
+  })
+
+  const AGORA_ISO = '2026-11-10T12:00:00.000Z'
+
+  it('marca e desmarca guardando quando foi concluído', () => {
+    const feito = aplicarEtapasExport({ ...NOVO }, [passo('gerar_cte')], true, AGORA_ISO)
+    expect(feito).toMatchObject({ cteCheck: 'true', cteCheckEm: AGORA_ISO })
+    expect(aplicarEtapasExport(feito, [passo('gerar_cte')], false, AGORA_ISO)).toMatchObject({ cteCheck: '', cteCheckEm: '' })
+  })
+
+  it('marcar vários de uma vez mantém o horário de quem já estava feito', () => {
+    const antes = { ...NOVO, cteCheck: 'true', cteCheckEm: 'antes' }
+    const depois = aplicarEtapasExport(antes, ['gerar_cte', 'gerar_ciot', 'gerar_mdfe'].map(passo), true, AGORA_ISO)
+    expect(depois).toMatchObject({ cteCheck: 'true', cteCheckEm: 'antes', ciotCheck: 'true', ciotCheckEm: AGORA_ISO, mdfeCheck: 'true' })
+  })
+
+  it('contêiner antigo em andamento: depositar o cheio não marca os documentos', () => {
+    const antigo = { agVazioCheck: 'true', estufagemCheck: 'true', agCheioCheck: '' }
+    const depois = aplicarEtapasExport(antigo, [passo('agCheio')], true, AGORA_ISO)
+    expect(depois.agCheioCheck).toBe('true')
+    expect(documentos.some((s) => etapaExportFeita(depois, s))).toBe(false)
+  })
+
+  it('contêiner antigo concluído: desmarcar o depósito mantém os documentos feitos', () => {
+    const depois = aplicarEtapasExport({ agCheioCheck: 'true' }, [passo('agCheio')], false, AGORA_ISO)
+    expect(depois.agCheioCheck).toBe('')
+    expect(documentos.every((s) => etapaExportFeita(depois, s))).toBe(true)
   })
 })
 
@@ -260,7 +326,9 @@ describe('datas', () => {
 describe('motorista e placas por contêiner', () => {
   it('com um contêiner, usa o motorista do processo', () => {
     const proc = { motorista: 'João', placas: 'ABC1D23', containers: [{ id: 'c1', numero: 'CSQU 305.438-3' }] }
-    expect(transportePorContainer(proc)).toEqual([{ ctId: 'c1', numero: 'CSQU 305.438-3', motorista: 'João', placas: 'ABC1D23' }])
+    expect(transportePorContainer(proc)).toEqual([
+      { ctId: 'c1', numero: 'CSQU 305.438-3', motorista: 'João', placas: 'ABC1D23', placaCavalo: '', placaCarreta: '', placasAntigas: 'ABC1D23' },
+    ])
   })
 
   it('com vários contêineres, cada um tem o seu e os vazios herdam o do processo', () => {
@@ -290,5 +358,183 @@ describe('motorista e placas por contêiner', () => {
     const lista = [{ id: 'x', type: 'import', status: 'active', createdAt: '2026-10-01', containers: [{ numero: 'A', motorista: 'Carlos Lima', placas: 'QWE4R56' }] }]
     expect(filtrarProcessos(lista, 'import', 'carlos').map((p) => p.id)).toEqual(['x'])
     expect(filtrarProcessos(lista, 'import', 'qwe4').map((p) => p.id)).toEqual(['x'])
+  })
+})
+
+describe('terminal de devolução por contêiner', () => {
+  const imp = (containers, extra = {}) => ({
+    type: 'import', finalizacaoVazio: 'devolucao', termVazio: 'Depot Sul', containers, ...extra,
+  })
+
+  it('com 2 contêineres, cada um usa o seu terminal e quem não tem usa o do processo', () => {
+    const p = imp([{ id: 'a', termVazio: 'Depot Norte' }, { id: 'b' }])
+    expect(terminalDevolucao(p, p.containers[0])).toBe('Depot Norte')
+    expect(terminalDevolucao(p, p.containers[1])).toBe('Depot Sul')
+  })
+
+  it('com 1 contêiner vale o do processo; o do contêiner esquecido só entra se o processo não tiver', () => {
+    const esquecido = imp([{ id: 'a', termVazio: 'Depot Norte' }])
+    expect(terminalDevolucao(esquecido, esquecido.containers[0])).toBe('Depot Sul')
+    const semProcesso = imp([{ id: 'a', termVazio: 'Depot Norte' }], { termVazio: '' })
+    expect(terminalDevolucao(semProcesso, semProcesso.containers[0])).toBe('Depot Norte')
+  })
+
+  it('baixa, carga solta e exportação não têm terminal de devolução', () => {
+    const ct = { id: 'a', termVazio: 'Depot Norte' }
+    expect(terminalDevolucao(imp([ct], { finalizacaoVazio: 'baixa' }), ct)).toBe('')
+    expect(terminalDevolucao(imp([ct], { modalidade: 'solta' }), ct)).toBe('')
+    expect(terminalDevolucao(imp([ct], { type: 'export' }), ct)).toBe('')
+  })
+
+  it('sem terminal em lugar nenhum devolve texto vazio, e tira os espaços das pontas', () => {
+    const vazio = imp([{ id: 'a' }, { id: 'b' }], { termVazio: undefined })
+    expect(terminalDevolucao(vazio, vazio.containers[0])).toBe('')
+    expect(typeof terminalDevolucao(vazio, vazio.containers[1])).toBe('string')
+    const espacos = imp([{ id: 'a', termVazio: '  Depot Norte ' }, { id: 'b' }])
+    expect(terminalDevolucao(espacos, espacos.containers[0])).toBe('Depot Norte')
+  })
+
+  it('lista os terminais distintos e preenchidos do processo', () => {
+    const dif = imp([{ id: 'a' }, { id: 'b', termVazio: 'Depot Norte' }])
+    expect(terminaisDeDevolucao(dif)).toEqual(['Depot Sul', 'Depot Norte'])
+    const iguais = imp([{ id: 'a', termVazio: 'Depot Sul' }, { id: 'b' }])
+    expect(terminaisDeDevolucao(iguais)).toEqual(['Depot Sul'])
+    expect(terminaisDeDevolucao(imp([]))).toEqual(['Depot Sul'])
+    expect(terminaisDeDevolucao(imp([], { termVazio: '' }))).toEqual([])
+    expect(terminaisDeDevolucao(imp([{ id: 'a' }], { finalizacaoVazio: 'baixa' }))).toEqual([])
+  })
+
+  it('limpa o terminal dos contêineres sem alterar a lista original nem os outros campos', () => {
+    const lista = [{ id: 'a', numero: 'X1', termVazio: 'Depot Norte' }, { id: 'b', numero: 'X2' }]
+    const limpa = limparTerminaisDevolucao(lista)
+    expect(limpa).toEqual([{ id: 'a', numero: 'X1', termVazio: '' }, { id: 'b', numero: 'X2' }])
+    expect(lista[0].termVazio).toBe('Depot Norte')
+  })
+
+  describe('gravação dos Detalhes', () => {
+    const dados = { importador: 'Agro', armador: 'MSC', termVazio: 'Depot Sul', finalizacaoVazio: 'devolucao' }
+
+    it('ao passar para Baixa apaga o terminal do processo e o de cada contêiner', () => {
+      const proc = { containers: [{ id: 'a', termVazio: 'Depot Norte' }, { id: 'b' }] }
+      expect(atualizacaoDosDetalhes(proc, { ...dados, finalizacaoVazio: 'baixa' })).toEqual({
+        ...dados,
+        finalizacaoVazio: 'baixa',
+        termVazio: '',
+        containers: [{ id: 'a', termVazio: '' }, { id: 'b' }],
+      })
+    })
+
+    it('em Baixa sem terminal nos contêineres não regrava os contêineres (evita sobrescrever edições de outra pessoa)', () => {
+      const proc = { containers: [{ id: 'a' }, { id: 'b', termVazio: '' }] }
+      const patch = atualizacaoDosDetalhes(proc, { ...dados, finalizacaoVazio: 'baixa' })
+      expect(patch).toEqual({ ...dados, finalizacaoVazio: 'baixa', termVazio: '' })
+      expect('containers' in patch).toBe(false)
+    })
+
+    it('em Devolução grava os dados como vieram, sem mexer nos contêineres', () => {
+      const proc = { containers: [{ id: 'a', termVazio: 'Depot Norte' }] }
+      const patch = atualizacaoDosDetalhes(proc, dados)
+      expect(patch).toEqual(dados)
+      expect('containers' in patch).toBe(false)
+    })
+
+    it('processo sem contêineres em Baixa só apaga o terminal do processo', () => {
+      expect(atualizacaoDosDetalhes({}, { ...dados, finalizacaoVazio: 'baixa' })).toEqual({ ...dados, finalizacaoVazio: 'baixa', termVazio: '' })
+    })
+  })
+})
+
+describe('placa cavalo e placa carreta', () => {
+  const proc = (containers, extra = {}) => ({ type: 'import', containers, ...extra })
+  const dos = (p, i = 0) => transportePorContainer(p)[i]
+
+  it('com um contêiner valem as placas do processo, e as do contêiner só se o processo não tiver', () => {
+    const p = proc([{ id: 'a', placaCavalo: 'CCC3C33', placaCarreta: 'DDD4D44' }], { placaCavalo: 'AAA1A11', placaCarreta: 'BBB2B22' })
+    expect(dos(p)).toMatchObject({ placaCavalo: 'AAA1A11', placaCarreta: 'BBB2B22' })
+    const semProcesso = proc([{ id: 'a', placaCavalo: 'CCC3C33', placaCarreta: 'DDD4D44' }])
+    expect(dos(semProcesso)).toMatchObject({ placaCavalo: 'CCC3C33', placaCarreta: 'DDD4D44' })
+  })
+
+  it('com vários contêineres cada um usa as suas e quem não tem usa as do processo', () => {
+    const p = proc([{ id: 'a', placaCavalo: 'CCC3C33', placaCarreta: 'DDD4D44' }, { id: 'b' }], { placaCavalo: 'AAA1A11', placaCarreta: 'BBB2B22' })
+    expect(dos(p, 0)).toMatchObject({ placaCavalo: 'CCC3C33', placaCarreta: 'DDD4D44' })
+    expect(dos(p, 1)).toMatchObject({ placaCavalo: 'AAA1A11', placaCarreta: 'BBB2B22' })
+  })
+
+  it('o texto combinado separa cavalo e carreta, e funciona com só uma das duas', () => {
+    expect(dos(proc([{ id: 'a' }], { placaCavalo: 'ABC1D23', placaCarreta: 'XYZ9K88' })).placas).toBe('ABC1D23 / XYZ9K88')
+    const soCarreta = dos(proc([{ id: 'a' }], { placaCarreta: 'XYZ9K88' }))
+    expect([soCarreta.placas, soCarreta.placaCavalo, soCarreta.placaCarreta]).toEqual(['XYZ9K88', '', 'XYZ9K88'])
+    expect(dos(proc([{ id: 'a' }], { placaCavalo: ' ABC1D23 ' })).placas).toBe('ABC1D23')
+  })
+
+  it('processo só com o texto antigo continua mostrando esse texto', () => {
+    const p = proc([{ id: 'a' }], { placas: 'ABC1D23 / XYZ9K88' })
+    expect(dos(p)).toMatchObject({ placas: 'ABC1D23 / XYZ9K88', placasAntigas: 'ABC1D23 / XYZ9K88', placaCavalo: '', placaCarreta: '' })
+    expect(temPlacasAntigas(p)).toBe(true)
+  })
+
+  it('preenchendo só o cavalo (ou só a carreta) o texto antigo deixa de valer, mas não é apagado', () => {
+    const p = proc([{ id: 'a' }], { placas: 'ABC1D23 / XYZ9K88', placaCavalo: 'AAA1A11' })
+    expect(temPlacasAntigas(p)).toBe(false)
+    expect(dos(p).placas).toBe('AAA1A11')
+    expect(p.placas).toBe('ABC1D23 / XYZ9K88')
+    expect(temPlacasAntigas({ placas: 'x', placaCarreta: 'BBB2B22' })).toBe(false)
+  })
+
+  it('contêiner só com o texto antigo, no processo com vários, usa o dele', () => {
+    const p = proc([{ id: 'a', placas: 'QWE4R56' }, { id: 'b' }], { placaCavalo: 'AAA1A11', placaCarreta: 'BBB2B22' })
+    expect(dos(p, 0).placas).toBe('QWE4R56')
+    expect(dos(p, 1).placas).toBe('AAA1A11 / BBB2B22')
+  })
+
+  it('sem placa em lugar nenhum devolve texto vazio', () => {
+    const t = dos(proc([{ id: 'a' }, { id: 'b' }]))
+    expect([t.placas, t.placaCavalo, t.placaCarreta, t.placasAntigas]).toEqual(['', '', '', ''])
+    expect(temPlacasAntigas({})).toBe(false)
+    expect(temPlacasAntigas(undefined)).toBe(false)
+  })
+
+  it('linhas para tela e PDF: cavalo e carreta, ou "Placas" quando só há o texto antigo', () => {
+    expect(linhasDePlacas({ placaCavalo: 'ABC1D23', placaCarreta: '', placasAntigas: '' })).toEqual([['Placa cavalo', 'ABC1D23'], ['Placa carreta', '']])
+    expect(linhasDePlacas({ placaCavalo: '', placaCarreta: '', placasAntigas: 'ABC1D23' })).toEqual([['Placas', 'ABC1D23']])
+    expect(linhasDePlacas({ placaCavalo: '', placaCarreta: '', placasAntigas: '' })).toEqual([['Placa cavalo', ''], ['Placa carreta', '']])
+  })
+
+  it('a busca encontra a placa nova do processo e a do contêiner', () => {
+    const lista = [
+      { id: 'p', type: 'import', status: 'active', createdAt: '2026-10-01', placaCavalo: 'AAA1A11', containers: [] },
+      { id: 'c', type: 'import', status: 'active', createdAt: '2026-10-02', containers: [{ numero: 'A', placaCarreta: 'ZZZ9Z99' }] },
+    ]
+    expect(filtrarProcessos(lista, 'import', 'aaa1a11').map((x) => x.id)).toEqual(['p'])
+    expect(filtrarProcessos(lista, 'import', 'zzz9z99').map((x) => x.id)).toEqual(['c'])
+  })
+})
+
+describe('sugestão de placa no contêiner (placeholder da ficha)', () => {
+  const ct = (extra = {}) => ({ id: 'a', ...extra })
+
+  it('processo antigo com vários contêineres: o texto antigo do processo aparece como sugestão no cavalo', () => {
+    const proc = { placas: 'ABC1D23 / XYZ9K88' }
+    expect(sugestaoDePlaca(proc, ct(), 'cavalo')).toBe('ABC1D23 / XYZ9K88')
+    expect(sugestaoDePlaca(proc, ct(), 'carreta')).toBe('')
+  })
+
+  it('processo com cavalo e carreta: cada campo sugere o do processo', () => {
+    const proc = { placaCavalo: 'AAA1A11', placaCarreta: 'BBB2B22', placas: 'texto antigo' }
+    expect(sugestaoDePlaca(proc, ct(), 'cavalo')).toBe('AAA1A11')
+    expect(sugestaoDePlaca(proc, ct(), 'carreta')).toBe('BBB2B22')
+  })
+
+  it('contêiner que já tem alguma placa (nova ou antiga) não mostra sugestão: não herda campo a campo', () => {
+    const proc = { placaCavalo: 'AAA1A11', placaCarreta: 'BBB2B22' }
+    expect(sugestaoDePlaca(proc, ct({ placaCarreta: 'CCC3C33' }), 'cavalo')).toBe('')
+    expect(sugestaoDePlaca(proc, ct({ placaCavalo: 'CCC3C33' }), 'carreta')).toBe('')
+    expect(sugestaoDePlaca(proc, ct({ placas: 'QWE4R56' }), 'cavalo')).toBe('')
+  })
+
+  it('sem placa em lugar nenhum não sugere nada', () => {
+    expect(sugestaoDePlaca({}, ct(), 'cavalo')).toBe('')
+    expect(sugestaoDePlaca({}, ct(), 'carreta')).toBe('')
   })
 })

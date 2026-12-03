@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
-import { DayPicker } from 'react-day-picker'
-import { ptBR } from 'react-day-picker/locale'
 import { CalendarDays, X } from 'lucide-react'
+import Calendario from './Calendario'
 
 const pad = (n) => String(n).padStart(2, '0')
 
@@ -72,15 +71,9 @@ export default function DateTimeField({ value = '', onChange, disabled, size = '
           align="start"
           sideOffset={6}
           collisionPadding={12}
-          className="z-[70] rounded-2xl bg-navy-800 ring-[0.5px] ring-black/5 dark:ring-white/10 p-3 shadow-lift data-[state=open]:animate-[pop-in_.14s_ease-out]"
+          className="z-[70] rounded-card bg-navy-800 ring-[0.5px] ring-black/5 dark:ring-white/10 p-3 shadow-lift data-[state=open]:animate-[pop-in_.14s_ease-out]"
         >
-          <DayPicker
-            mode="single"
-            locale={ptBR}
-            selected={draftDate || undefined}
-            defaultMonth={draftDate || undefined}
-            onSelect={(d) => d && setDraft(toValue(d, time))}
-          />
+          <Calendario dia={draftDate} onEscolher={(d) => setDraft(toValue(d, time))} />
           <div className="mt-2 flex items-center gap-2 border-t border-slate-700/70 pt-3">
             <label className="text-xs font-semibold text-slate-500">Hora</label>
             <input

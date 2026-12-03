@@ -10,6 +10,8 @@ import {
   getDraftDeadlineInfo,
   mascaraNumeroContainer,
   stepsChecklistImport,
+  sugestaoDePlaca,
+  temPlacasAntigas,
   validarNumeroContainer,
   vazioDepoisDoDraft,
 } from '../../lib/processos'
@@ -136,7 +138,7 @@ export default function ContainerGroup({ proc, ct, index, processes, disabled, m
               onSave={saveNumero}
               className={`${plainRight} font-mono text-[14px] ${digitoInvalido ? 'text-red-500' : ''}`}
             />
-            {digitoInvalido && <p className="text-[11px] text-red-500">Dígito verificador não confere</p>}
+            {digitoInvalido && <p className="text-[12px] text-red-500">Dígito verificador não confere</p>}
           </div>
         </Row>
         <Row label="Tipo"><RegistrySelect variant="plain" cat="tipo" value={ct.tipo} disabled={disabled} onChange={save('tipo')} /></Row>
@@ -148,13 +150,22 @@ export default function ContainerGroup({ proc, ct, index, processes, disabled, m
             <Row label="Motorista">
               <AutoSaveInput type="text" placeholder={proc.motorista || 'Nome'} maxLength={150} value={ct.motorista} disabled={disabled} onSave={save('motorista')} className={plainRight} />
             </Row>
-            <Row label="Placas">
-              <AutoSaveInput type="text" placeholder={proc.placas || 'ABC1D23'} maxLength={150} value={ct.placas} disabled={disabled} onSave={save('placas')} className={plainRight} />
+            <Row label="Placa cavalo">
+              <AutoSaveInput type="text" placeholder={sugestaoDePlaca(proc, ct, 'cavalo') || 'ABC1D23'} maxLength={20} value={ct.placaCavalo} disabled={disabled} onSave={save('placaCavalo')} className={plainRight} />
             </Row>
+            <Row label="Placa carreta">
+              <AutoSaveInput type="text" placeholder={sugestaoDePlaca(proc, ct, 'carreta') || 'XYZ9K88'} maxLength={20} value={ct.placaCarreta} disabled={disabled} onSave={save('placaCarreta')} className={plainRight} />
+            </Row>
+            {/* Texto antigo de placas: aparece só enquanto cavalo e carreta do contêiner estão vazios. */}
+            {temPlacasAntigas(ct) && (
+              <Row label="Placas (antigo)">
+                <AutoSaveInput type="text" placeholder="ABC1D23" maxLength={150} value={ct.placas} disabled={disabled} onSave={save('placas')} className={plainRight} />
+              </Row>
+            )}
           </>
         )}
 
-        {isImport && multi && <AgendamentosRows proc={proc} ct={ct} disabled={disabled} />}
+        {isImport && multi && <AgendamentosRows proc={proc} ct={ct} disabled={disabled} porContainer />}
 
         {isImport ? (
           <Timeline>
