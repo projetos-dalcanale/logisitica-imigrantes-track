@@ -138,7 +138,7 @@ export default function ContainerGroup({ proc, ct, index, processes, disabled, m
               onSave={saveNumero}
               className={`${plainRight} font-mono text-[14px] ${digitoInvalido ? 'text-red-500' : ''}`}
             />
-            {digitoInvalido && <p className="text-[11px] text-red-500">Dígito verificador não confere</p>}
+            {digitoInvalido && <p className="text-[12px] text-red-500">Dígito verificador não confere</p>}
           </div>
         </Row>
         <Row label="Tipo"><RegistrySelect variant="plain" cat="tipo" value={ct.tipo} disabled={disabled} onChange={save('tipo')} /></Row>

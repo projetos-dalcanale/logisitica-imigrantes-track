@@ -52,7 +52,7 @@ export default function Combobox({
         >
           <span className={`truncate ${plain ? (value ? 'text-slate-400' : 'text-slate-500') : value ? 'text-ink' : 'text-slate-500'}`}>
             {value || placeholder}
-            {foraDaLista && <span className="ml-1.5 text-[11px] text-yellow-500">(não cadastrado)</span>}
+            {foraDaLista && <span className="ml-1.5 text-[12px] text-yellow-500">(não cadastrado)</span>}
           </span>
           {plain ? (
             <ChevronsUpDown className="size-3.5 shrink-0 text-slate-500" />

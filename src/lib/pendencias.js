@@ -9,6 +9,7 @@ export const DIAS_FEITAS = 7
 const TITULO_MAX = 200
 const DIA_MS = 86400000
 const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
 const pad = (n) => String(n).padStart(2, '0')
 
@@ -19,11 +20,19 @@ export const diaLocal = (now = Date.now()) => {
 }
 
 // "AAAA-MM-DD" -> Date à meia-noite local (null se o dia não existe).
-const paraData = (dia) => {
+export const paraData = (dia) => {
   if (typeof dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return null
   const [a, m, d] = dia.split('-').map(Number)
   const data = new Date(a, m - 1, d)
   return data.getFullYear() === a && data.getMonth() === m - 1 && data.getDate() === d ? data : null
+}
+
+// "Qui, 03 dez" (o mesmo jeito dos campos de data e hora da ficha).
+export const formatarDia = (dia) => {
+  const d = paraData(dia)
+  if (!d) return ''
+  const semana = DIAS_SEMANA[d.getDay()]
+  return `${semana.charAt(0).toUpperCase()}${semana.slice(1)}, ${pad(d.getDate())} ${MESES[d.getMonth()]}`
 }
 
 const somarDias = (dia, n) => {

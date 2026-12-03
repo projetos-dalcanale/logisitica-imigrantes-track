@@ -246,7 +246,7 @@ export default function ProcessList({ processes, loading, tab, onOpen, searchRef
       </div>
 
       {tabela && selecionados.size > 0 && (
-        <div className="mb-3 flex items-center gap-3 rounded-xl bg-slate-500/10 px-4 py-2 text-[13.5px]" role="status">
+        <div className="mb-3 flex items-center gap-3 rounded-xl bg-slate-500/10 px-4 py-2 text-[14px]" role="status">
           <span className="font-medium text-ink">{selecionados.size} {selecionados.size === 1 ? 'selecionado' : 'selecionados'}</span>
           <button type="button" className="font-medium text-ink hover:text-slate-400" onClick={limparSelecao}>Limpar seleção</button>
         </div>

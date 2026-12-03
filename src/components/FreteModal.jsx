@@ -57,9 +57,9 @@ function AdicionarCampo({ campos, onAdd }) {
           collisionPadding={12}
           className="z-[70] w-60 overflow-hidden rounded-xl bg-navy-800/95 p-1.5 shadow-lift ring-[0.5px] ring-black/10 backdrop-blur-xl data-[state=open]:animate-[pop-in_.14s_ease-out] dark:ring-white/10"
         >
-          {faltando.length > 0 && <div className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold text-slate-500">Campos padrão</div>}
+          {faltando.length > 0 && <div className="px-2.5 pb-1 pt-1.5 text-[12px] font-semibold text-slate-500">Campos padrão</div>}
           {faltando.map((c) => (
-            <button key={c.id} type="button" onClick={() => add({ ...c, valor: 0 })} className="flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-slate-500/12">
+            <button key={c.id} type="button" onClick={() => add({ ...c, valor: 0 })} className="flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-slate-500/12">
               {c.label}
             </button>
           ))}
@@ -67,7 +67,7 @@ function AdicionarCampo({ campos, onAdd }) {
           <button
             type="button"
             onClick={() => add({ id: `custom_${Date.now()}`, label: '', tipo: 'moeda', valor: 0, custom: true })}
-            className="flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-[13px] font-medium text-ink hover:bg-slate-500/12"
+            className="flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-[13px] font-medium text-ink hover:bg-slate-500/12"
           >
             Campo personalizado…
           </button>
@@ -206,7 +206,7 @@ function FreteView({ frete, onClose, onEdit, onDelete }) {
       <div className="custom-scrollbar flex-1 space-y-6 overflow-y-auto px-4 pb-10 sm:px-6">
         <div className="flex flex-col items-center pt-1 text-center">
           <Iniciais nome={frete.cliente} />
-          <h2 className="mt-3 font-display text-[24px] font-bold tracking-[-0.025em] text-ink">{frete.cliente}</h2>
+          <h2 className="mt-3 font-display text-[20px] font-bold tracking-[-0.025em] text-ink">{frete.cliente}</h2>
           {frete.updatedAt && (
             <p className="mt-0.5 text-[13px] text-slate-500">
               Atualizado em {formatarDataHora(frete.updatedAt)}{frete.updatedBy ? ` por ${frete.updatedBy.split('@')[0]}` : ''}

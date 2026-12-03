@@ -8,6 +8,7 @@ import { atualizarPendencia, excluirPendencia } from '../lib/pendenciasDb'
 import Modal, { SheetHeader } from './ui/Modal'
 import Button from './ui/Button'
 import Combobox from './ui/Combobox'
+import DateField from './ui/DateField'
 import { Group, Row } from './ui/List'
 
 function PendenciaForm({ pendencia, processes, onClose, onDelete }) {
@@ -57,7 +58,7 @@ function PendenciaForm({ pendencia, processes, onClose, onDelete }) {
             <input id="pend-titulo" data-autofocus value={titulo} maxLength={200} onChange={(e) => setTitulo(e.target.value)} placeholder="O que precisa ser feito" className="field-plain text-right font-medium" />
           </Row>
           <Row label="Dia" htmlFor="pend-dia">
-            <input id="pend-dia" type="date" value={data} onChange={(e) => setData(e.target.value)} className="field-plain text-right font-medium" />
+            <DateField id="pend-dia" label="Dia" variant="plain" value={data} onChange={setData} />
           </Row>
           <Row label="Processo">
             <Combobox variant="plain" value={rotulo} options={rotulos} onChange={setEscolha} placeholder="Nenhum" searchPlaceholder="Buscar processo..." />
