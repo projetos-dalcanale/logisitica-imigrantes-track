@@ -70,7 +70,7 @@ test('marca uma etapa e arquiva o processo', async ({ page }) => {
   await expect(page.getByText('Processo arquivado.')).toBeVisible()
 
   await irPara(page, 'Arquivados')
-  await expect(page.getByText('Importadora Teste')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Importadora Teste' })).toBeVisible()
 })
 
 test('gera a imagem de status com os dados do contêiner', async ({ page }) => {

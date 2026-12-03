@@ -234,7 +234,7 @@ export default function NewProcessSheet({ uid, processes, onClose, onCreated }) 
                           onChange={(e) => setUnidade(u.key, 'numero', mascaraNumeroContainer(e.target.value))}
                           className="field-plain font-mono text-[14px]"
                         />
-                        {invalido && <p className="text-[11px] text-red-500">Dígito verificador não confere</p>}
+                        {invalido && <p className="text-[12px] text-red-500">Dígito verificador não confere</p>}
                       </div>
                       <div className="w-32 shrink-0">
                         <RegistrySelect variant="plain" cat="tipo" value={u.tipo} onChange={(v) => setUnidade(u.key, 'tipo', v)} placeholder="Tipo" />

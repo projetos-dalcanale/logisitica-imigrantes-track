@@ -15,7 +15,7 @@ export default function ProcessoPrevia({ proc, now }) {
           <Icon className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
           {v.tipo === 'import' ? 'Importação' : 'Exportação'}
         </div>
-        <p className="font-display text-[16px] font-semibold leading-tight tracking-[-0.015em] text-ink">{v.titulo}</p>
+        <p className="font-display text-[15px] font-semibold leading-tight tracking-[-0.015em] text-ink">{v.titulo}</p>
         <p className={`mt-1 font-medium ${TOM_TEXTO[v.acao.tom]}`}>{v.acao.texto}</p>
       </div>
 

@@ -18,7 +18,7 @@ export default function Tooltip({ label, shortcut, side = 'bottom', children }) 
           side={side}
           sideOffset={6}
           collisionPadding={8}
-          className="z-[80] flex max-w-72 items-center gap-2 rounded-md bg-navy-800/95 px-2 py-1 text-xs text-ink shadow-lift ring-[0.5px] ring-black/10 backdrop-blur-xl dark:ring-white/15"
+          className="z-[80] flex max-w-72 items-center gap-2 rounded-lg bg-navy-800/95 px-2 py-1 text-xs text-ink shadow-lift ring-[0.5px] ring-black/10 backdrop-blur-xl dark:ring-white/15"
         >
           {label}
           {shortcut && <span className="text-slate-500">{shortcut}</span>}

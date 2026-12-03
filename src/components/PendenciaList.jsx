@@ -8,15 +8,19 @@ import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { mensagemDeErro } from '../lib/mensagens'
 import { agendaPendencias, blocosPorDia, diaLocal, quandoDia, reordenarDia, validarPendencia } from '../lib/pendencias'
-import { criarPendencia, marcarFeita, salvarOrdem } from '../lib/pendenciasDb'
+import { criarPendencia, salvarOrdem } from '../lib/pendenciasDb'
+import { useConcluirPendencia } from '../hooks/useConcluirPendencia'
 import Button from './ui/Button'
 import Checkbox from './ui/Checkbox'
+import DateField from './ui/DateField'
 import EmptyState from './ui/EmptyState'
 import SearchField from './ui/SearchField'
 import Tooltip from './ui/Tooltip'
 
 // Textos do arrastar pelo teclado e para leitores de tela (o padrão do dnd-kit é em inglês).
+// Ficam no fim da página: dentro da lista, a última linha ganhava um risco embaixo.
 const ACESSIBILIDADE_ARRASTO = {
+  container: document.body,
   screenReaderInstructions: {
     draggable: 'Para mudar a ordem, aperte espaço ou Enter, use as setas para cima e para baixo e aperte espaço ou Enter de novo para soltar. Esc cancela.',
   },
@@ -104,8 +108,10 @@ function AdicaoRapida({ now }) {
         aria-label="Nova pendência"
         className="field min-w-[16rem] flex-1"
       />
-      {/* Dia vazio ou o próprio dia de hoje voltam a "hoje". */}
-      <input type="date" value={dia} onChange={(e) => setDiaEscolhido(e.target.value && e.target.value !== hoje ? e.target.value : null)} aria-label="Dia da pendência" className="field w-44" />
+      {/* Escolher o próprio dia de hoje volta a "hoje". */}
+      <div className="w-44">
+        <DateField label="Dia da pendência" value={dia} onChange={(d) => setDiaEscolhido(d !== hoje ? d : null)} />
+      </div>
       <Button type="submit" icon={Plus}>Adicionar</Button>
     </form>
   )
@@ -119,16 +125,7 @@ function LinhaArrastavel(props) {
 }
 
 function Linha({ item, atrasada, now, onEditar, onAbrirProcesso, alca, innerRef, style, arrastando }) {
-  const { user } = useAuth()
-  const showToast = useToast()
-  const alternar = async (feito) => {
-    try {
-      await marcarFeita(item.id, feito, user.email)
-    } catch (err) {
-      console.error('Erro ao atualizar pendência:', err)
-      showToast(mensagemDeErro('atualizar a pendência', err), 'error')
-    }
-  }
+  const concluir = useConcluirPendencia()
   return (
     <div
       ref={innerRef}
@@ -142,23 +139,23 @@ function Linha({ item, atrasada, now, onEditar, onAbrirProcesso, alca, innerRef,
             type="button"
             {...alca}
             aria-label={`Mudar a ordem de “${item.titulo}”`}
-            className="absolute left-0 top-1/2 flex h-9 w-4 -translate-y-1/2 touch-none cursor-grab items-center justify-center rounded-md text-slate-500 opacity-40 outline-none transition-opacity hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-500/50 active:cursor-grabbing group-hover:opacity-100"
+            className="absolute left-0 top-1/2 flex h-9 w-4 -translate-y-1/2 touch-none cursor-grab items-center justify-center rounded-lg text-slate-500 opacity-40 outline-none transition-opacity hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-500/50 active:cursor-grabbing group-hover:opacity-100"
           >
             <GripVertical className="size-4" aria-hidden="true" />
           </button>
         </Tooltip>
       )}
-      <Checkbox id={`pend-${item.id}`} tone="success" checked={!!item.feito} label={`Marcar “${item.titulo}” como feita`} onChange={alternar} />
+      <Checkbox id={`pend-${item.id}`} tone="success" checked={!!item.feito} label={`Marcar “${item.titulo}” como feita`} onChange={(feito) => concluir(item, feito)} />
       <button type="button" onClick={() => onEditar(item.id)} className="min-w-0 flex-1 text-left">
-        <span className={`block truncate text-[14.5px] font-medium ${item.feito ? 'text-slate-500 line-through' : 'text-ink'}`}>{item.titulo}</span>
-        <span className={`block text-[12.5px] ${atrasada ? 'font-medium text-red-500' : 'text-slate-500'}`}>{quandoDia(item.data, now)}</span>
+        <span className={`block truncate text-[15px] font-medium ${item.feito ? 'text-slate-500 line-through' : 'text-ink'}`}>{item.titulo}</span>
+        <span className={`block text-[13px] ${atrasada ? 'font-medium text-red-500' : 'text-slate-500'}`}>{quandoDia(item.data, now)}</span>
       </button>
       {item.processoRotulo && (
         <button
           type="button"
           onClick={() => onAbrirProcesso(item.processoId)}
           title="Abrir o processo"
-          className="flex max-w-[16rem] shrink-0 items-center gap-1.5 rounded-full bg-navy-700/70 px-2.5 py-1 text-[12.5px] text-slate-300 transition-colors hover:bg-navy-700 hover:text-ink"
+          className="flex max-w-[16rem] shrink-0 items-center gap-1.5 rounded-full bg-navy-700/70 px-2.5 py-1 text-[13px] text-slate-300 transition-colors hover:bg-navy-700 hover:text-ink"
         >
           <Link2 className="size-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span className="truncate">{item.processoRotulo}</span>
