@@ -26,11 +26,11 @@
     "@radix-ui/react-hover-card": "^1.2.1",
     "@radix-ui/react-popover": "^1.3.1",
     "@radix-ui/react-tooltip": "^1.4.1",
-    "@tabler/icons-react": "^3.53.0",
+    "@tabler/icons-react": "^3.55.0",
     "@tailwindcss/vite": "^4.3.5",
     "cmdk": "^1.1.1",
     "firebase": "^13.4.0",
-    "lucide-react": "^1.82.0",
+    "lucide-react": "^1.87.0",
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-day-picker": "^10.0.2",
@@ -40,14 +40,14 @@
     "vite-plugin-pwa": "^2.0.0"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.7",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "firebase-admin": "14.5.1",
-    "firebase-tools": "15.37.0",
-    "oxlint": "^1.95.0",
-    "vite": "^8.4.0",
+    "firebase-tools": "15.38.1",
+    "oxlint": "^1.96.0",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
   "overrides": {
