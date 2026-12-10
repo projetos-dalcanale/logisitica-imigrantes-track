@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useToast } from '../contexts/ToastContext'
 import { atualizarProcesso } from '../lib/processActions'
 import { mensagemDeErro } from '../lib/mensagens'
-import { LIMITE_NOTA, contadorDaNota } from '../lib/nota'
+import { LIMITE_NOTA, acompanharNota, contadorDaNota, deveSalvarNota } from '../lib/nota'
 import Modal, { SheetHeader } from './ui/Modal'
 import Button from './ui/Button'
 
@@ -13,14 +13,20 @@ import Button from './ui/Button'
 // Quem usa renderiza dentro de <AnimatePresence> e remove ao fechar.
 export default function NotaModal({ proc, onClose }) {
   const showToast = useToast()
-  const [texto, setTexto] = useState(proc.observacoes || '')
+  const atual = proc.observacoes || ''
+  const [nota, setNota] = useState({ texto: atual, base: atual })
+  // Sem edição local, acompanha o que chega do servidor (outra pessoa, a ficha).
+  const acompanhada = acompanharNota(nota, atual)
+  if (acompanhada !== nota) setNota(acompanhada)
+  const { texto } = acompanhada
   const isImport = proc.type === 'import'
   const titulo = isImport ? proc.importador || 'Processo de importação' : proc.exportador || 'Processo de exportação'
   const arquivado = proc.status === 'archived'
   const contador = contadorDaNota(texto)
 
   const salvar = () => {
-    if (arquivado || texto === (proc.observacoes || '')) return
+    if (!deveSalvarNota(nota, arquivado)) return
+    setNota({ texto, base: texto })
     atualizarProcesso(proc.id, { observacoes: texto }).catch((error) => {
       console.error('Erro ao salvar a nota:', error)
       showToast(mensagemDeErro('salvar a nota', error), 'error')
@@ -44,7 +50,7 @@ export default function NotaModal({ proc, onClose }) {
           data-autofocus
           aria-label="Observações"
           value={texto}
-          onChange={(e) => setTexto(e.target.value)}
+          onChange={(e) => setNota((n) => ({ ...n, texto: e.target.value }))}
           onBlur={salvar}
           readOnly={arquivado}
           maxLength={LIMITE_NOTA}
