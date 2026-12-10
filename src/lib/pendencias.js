@@ -3,6 +3,7 @@
 // se quiser, um processo vinculado. Aqui ficam só as regras, sem tela nem
 // Firestore (as gravações estão em pendenciasDb.js).
 import { dadosDoProcesso } from './status'
+import { referenciaDoCard } from './processos'
 
 // Quantos dias uma pendência feita continua aparecendo em "Feitas recentemente".
 export const DIAS_FEITAS = 7
@@ -130,12 +131,27 @@ export const quandoDia = (data, now = Date.now()) => {
   return dias < 7 ? `${DIAS_SEMANA[alvo.getDay()]} ${dm}` : dm
 }
 
-// Texto que identifica o processo numa pendência: cliente e documento (ou, sem
-// documento, os contêineres).
+// Texto que identifica o processo numa pendência: cliente, a referência da
+// exportação (ex: "FAT 26151", se houver) e o documento (ou, sem documento, os
+// contêineres).
 export const rotuloProcesso = (proc) => {
   const { cliente, documento, containers } = dadosDoProcesso(proc)
   const detalhe = documento ? `${documento.rotulo} ${documento.numero}` : containers.join(', ')
-  return [cliente || 'Sem nome', detalhe].filter(Boolean).join(' · ')
+  return [cliente || 'Sem nome', referenciaDoCard(proc), detalhe].filter(Boolean).join(' · ')
+}
+
+// Pendências com a etiqueta do processo montada agora, a partir do processo
+// ligado (pelo id): referência, booking ou cliente mudados aparecem sem editar a
+// pendência. Processo que não está carregado (arquivado, excluído) ou pendência
+// sem vínculo: fica o texto gravado. Pendência sem mudança volta o mesmo objeto.
+export const comRotulosAtuais = (pendencias, processes) => {
+  const porId = new Map(processes.map((proc) => [proc.id, proc]))
+  return pendencias.map((item) => {
+    const proc = item.processoId && porId.get(item.processoId)
+    if (!proc) return item
+    const atual = rotuloProcesso(proc)
+    return atual === item.processoRotulo ? item : { ...item, processoRotulo: atual }
+  })
 }
 
 // Processos ativos para escolher no vínculo, em ordem alfabética; rótulo

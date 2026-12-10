@@ -23,7 +23,7 @@ export default function PendenciaCompromisso({ item, quando, atrasada, onEditar,
               <button
                 type="button"
                 onClick={() => onAbrirProcesso(item.processoId)}
-                title="Abrir o processo"
+                title={`Abrir o processo: ${item.processoRotulo}`}
                 className="flex min-w-0 items-center gap-1 text-slate-400 transition-colors hover:text-ink"
               >
                 <Link2 className="size-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
