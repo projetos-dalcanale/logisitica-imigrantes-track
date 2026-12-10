@@ -26,6 +26,7 @@ import { useToast } from '../contexts/ToastContext'
 import { copiarProcessos, exportarProcessosCSV } from '../lib/exportar'
 import ProcessCard, { ProcessCardSkeleton } from './ProcessCard'
 import ProcessTable from './ProcessTable'
+import NotaModal from './NotaModal'
 import ResumoBar from './ResumoBar'
 import EmptyState from './ui/EmptyState'
 import Button from './ui/Button'
@@ -77,6 +78,7 @@ const EMPTY_TEXT = {
 // Busca + resumo + lista de cards da aba atual.
 export default function ProcessList({ processes, loading, tab, onOpen, searchRef, onNew, selecionadoId, tabela, modo, onModo }) {
   const [search, setSearch] = useState('')
+  const [notaId, setNotaId] = useState(null) // processo com a nota aberta pelo ícone do card
   const [filtro, setFiltro] = useState(null) // número do topo que está filtrando a lista
   const { applyOrder, saveOrder } = useCardOrder()
   const showToast = useToast()
@@ -187,7 +189,7 @@ export default function ProcessList({ processes, loading, tab, onOpen, searchRef
             <SortableContext items={grupo.itens.map((p) => p.id)} strategy={rectSortingStrategy}>
               {grupo.itens.map((proc, i) => (
                 <motion.div key={proc.id} {...fadeIn} transition={{ delay: Math.min(i * 0.03, 0.3) }}>
-                  <SortableCard proc={proc} now={now} onOpen={onOpen} selecionado={proc.id === selecionadoId} />
+                  <SortableCard proc={proc} now={now} onOpen={onOpen} onAbrirNota={setNotaId} selecionado={proc.id === selecionadoId} />
                 </motion.div>
               ))}
             </SortableContext>
@@ -198,7 +200,7 @@ export default function ProcessList({ processes, loading, tab, onOpen, searchRef
           <AnimatePresence mode="popLayout" initial={false}>
             {grupo.itens.map((proc) => (
               <motion.div key={proc.id} layout {...fadeIn}>
-                <ProcessCard proc={proc} now={now} onOpen={onOpen} selecionado={proc.id === selecionadoId} />
+                <ProcessCard proc={proc} now={now} onOpen={onOpen} onAbrirNota={setNotaId} selecionado={proc.id === selecionadoId} />
               </motion.div>
             ))}
           </AnimatePresence>
@@ -212,6 +214,8 @@ export default function ProcessList({ processes, loading, tab, onOpen, searchRef
       )
     })
   }
+
+  const notaProc = notaId ? processes.find((p) => p.id === notaId) : null
 
   return (
     <>
@@ -253,6 +257,10 @@ export default function ProcessList({ processes, loading, tab, onOpen, searchRef
       )}
 
       <div className={loading || !visible.length ? 'space-y-2.5' : tabela ? '' : '@container space-y-7'}>{content}</div>
+
+      <AnimatePresence>
+        {notaProc && <NotaModal key={notaProc.id} proc={notaProc} onClose={() => setNotaId(null)} />}
+      </AnimatePresence>
     </>
   )
 }
