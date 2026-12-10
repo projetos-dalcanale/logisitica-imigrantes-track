@@ -3,6 +3,7 @@
 // se quiser, um processo vinculado. Aqui ficam só as regras, sem tela nem
 // Firestore (as gravações estão em pendenciasDb.js).
 import { dadosDoProcesso } from './status'
+import { referenciaDoCard } from './processos'
 
 // Quantos dias uma pendência feita continua aparecendo em "Feitas recentemente".
 export const DIAS_FEITAS = 7
@@ -130,13 +131,15 @@ export const quandoDia = (data, now = Date.now()) => {
   return dias < 7 ? `${DIAS_SEMANA[alvo.getDay()]} ${dm}` : dm
 }
 
-// Texto que identifica o processo numa pendência: cliente e documento (ou, sem
-// documento, os contêineres).
+// Texto que identifica o processo numa pendência: cliente, a referência da
+// exportação (ex: "FAT 26151", se houver) e o documento (ou, sem documento, os
+// contêineres).
 export const rotuloProcesso = (proc) => {
   const { cliente, documento, containers } = dadosDoProcesso(proc)
   const detalhe = documento ? `${documento.rotulo} ${documento.numero}` : containers.join(', ')
-  return [cliente || 'Sem nome', detalhe].filter(Boolean).join(' · ')
+  return [cliente || 'Sem nome', referenciaDoCard(proc), detalhe].filter(Boolean).join(' · ')
 }
+
 
 // Processos ativos para escolher no vínculo, em ordem alfabética; rótulo
 // repetido ganha (2), (3) na ordem do id (estável entre aberturas).
@@ -151,6 +154,28 @@ export const opcoesDeProcesso = (processes) => {
       usados.set(base, n)
       return { id, rotulo: n === 1 ? base : `${base} (${n})` }
     })
+}
+
+// Pendências com a etiqueta do processo montada agora, a partir do processo
+// ligado (pelo id): referência, booking ou cliente mudados aparecem sem editar a
+// pendência. Usa o mesmo rótulo da lista de escolha (com "(2)" para rótulos
+// iguais), então lista, edição e texto gravado batem. Processo fora dos ativos
+// (arquivado, excluído, de outra pessoa) ou pendência sem vínculo: fica o texto
+// gravado. Pendência sem mudança volta o mesmo objeto.
+export const comRotulosAtuais = (pendencias, processes) => {
+  const porId = new Map(opcoesDeProcesso(processes).map((o) => [o.id, o.rotulo]))
+  return pendencias.map((item) => {
+    const atual = item.processoId && porId.get(item.processoId)
+    return !atual || atual === item.processoRotulo ? item : { ...item, processoRotulo: atual }
+  })
+}
+
+// Etiquetas gravadas que ficaram desatualizadas, para quem é dono do processo
+// gravar a atual ([{ id, processoRotulo }]): cada conta só carrega os próprios
+// processos, então é assim que os colegas passam a ver a etiqueta nova.
+export const rotulosParaGravar = (pendencias, processes) => {
+  const atuais = comRotulosAtuais(pendencias, processes)
+  return atuais.filter((item, i) => item !== pendencias[i]).map(({ id, processoRotulo }) => ({ id, processoRotulo }))
 }
 
 // Rótulo que a edição mostra para o vínculo gravado: o atual do processo (achado
