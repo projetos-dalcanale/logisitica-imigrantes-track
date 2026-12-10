@@ -140,19 +140,6 @@ export const rotuloProcesso = (proc) => {
   return [cliente || 'Sem nome', referenciaDoCard(proc), detalhe].filter(Boolean).join(' · ')
 }
 
-// Pendências com a etiqueta do processo montada agora, a partir do processo
-// ligado (pelo id): referência, booking ou cliente mudados aparecem sem editar a
-// pendência. Processo que não está carregado (arquivado, excluído) ou pendência
-// sem vínculo: fica o texto gravado. Pendência sem mudança volta o mesmo objeto.
-export const comRotulosAtuais = (pendencias, processes) => {
-  const porId = new Map(processes.map((proc) => [proc.id, proc]))
-  return pendencias.map((item) => {
-    const proc = item.processoId && porId.get(item.processoId)
-    if (!proc) return item
-    const atual = rotuloProcesso(proc)
-    return atual === item.processoRotulo ? item : { ...item, processoRotulo: atual }
-  })
-}
 
 // Processos ativos para escolher no vínculo, em ordem alfabética; rótulo
 // repetido ganha (2), (3) na ordem do id (estável entre aberturas).
@@ -167,6 +154,20 @@ export const opcoesDeProcesso = (processes) => {
       usados.set(base, n)
       return { id, rotulo: n === 1 ? base : `${base} (${n})` }
     })
+}
+
+// Pendências com a etiqueta do processo montada agora, a partir do processo
+// ligado (pelo id): referência, booking ou cliente mudados aparecem sem editar a
+// pendência. Usa o mesmo rótulo da lista de escolha (com "(2)" para rótulos
+// iguais), então lista, edição e texto gravado batem. Processo fora dos ativos
+// (arquivado, excluído, de outra pessoa) ou pendência sem vínculo: fica o texto
+// gravado. Pendência sem mudança volta o mesmo objeto.
+export const comRotulosAtuais = (pendencias, processes) => {
+  const porId = new Map(opcoesDeProcesso(processes).map((o) => [o.id, o.rotulo]))
+  return pendencias.map((item) => {
+    const atual = item.processoId && porId.get(item.processoId)
+    return !atual || atual === item.processoRotulo ? item : { ...item, processoRotulo: atual }
+  })
 }
 
 // Rótulo que a edição mostra para o vínculo gravado: o atual do processo (achado

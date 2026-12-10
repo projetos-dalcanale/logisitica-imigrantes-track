@@ -139,6 +139,17 @@ describe('processo vinculado', () => {
     expect(atual.titulo).toBe(ligada.titulo)
   })
 
+  it('etiquetas atuais: igual à lista de escolha, com (2) para processos de mesmo rótulo', () => {
+    const lista = [imp({ id: 'a' }), imp({ id: 'b' })]
+    const [pa, pb] = comRotulosAtuais([p('2026-10-22', { processoId: 'a', processoRotulo: 'x' }), p('2026-10-22', { processoId: 'b', processoRotulo: 'x' })], lista)
+    expect([pa.processoRotulo, pb.processoRotulo]).toEqual(['Agro Vale · DTA 26/0001', 'Agro Vale · DTA 26/0001 (2)'])
+  })
+
+  it('etiquetas atuais: processo arquivado carregado mantém o texto gravado (como na edição)', () => {
+    const gravada = p('2026-10-22', { processoId: 'i1', processoRotulo: 'Agro Vale · DTA antiga' })
+    expect(comRotulosAtuais([gravada], [imp({ status: 'archived' })])[0]).toBe(gravada)
+  })
+
   it('etiquetas atuais: processo fora da lista (arquivado, excluído) ou sem vínculo mantém o texto gravado', () => {
     const fora = p('2026-10-22', { processoId: 'sumiu', processoRotulo: 'Antigo · Booking 1' })
     const solta = p('2026-10-22', { processoId: null, processoRotulo: 'Texto antigo' })
