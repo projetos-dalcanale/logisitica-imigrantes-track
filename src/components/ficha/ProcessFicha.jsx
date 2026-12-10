@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, ArchiveRestore, CirclePlus, FileText, Mail } from 'lucide-react'
+import { Archive, ArchiveRestore, CirclePlus, FileText, Mail, Maximize2 } from 'lucide-react'
 import { ExportIcon, ImportIcon } from '../ui/icons'
 import { useToast } from '../../contexts/ToastContext'
 import { useDialog } from '../../contexts/DialogContext'
@@ -10,7 +10,9 @@ import { adicionarContainer, atualizarProcesso, excluirProcesso } from '../../li
 import { exportarProcessoPDF } from '../../lib/exportar'
 import { mensagemDeErro } from '../../lib/mensagens'
 import { secoesDaFicha } from '../../lib/ficha'
+import { LIMITE_NOTA } from '../../lib/nota'
 import AutoSaveInput from '../AutoSaveInput'
+import NotaModal from '../NotaModal'
 import { DraftIcon } from '../ProcessCard'
 import Button from '../ui/Button'
 import DeleteButton from '../ui/DeleteButton'
@@ -32,6 +34,7 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
   const { confirm } = useDialog()
   const secoesEstado = useSecoesEstado()
   const scrollerRef = useRef(null)
+  const [notaAberta, setNotaAberta] = useState(false)
   // Relógio da ficha: atualiza a cada minuto, porque no painel lateral a ficha
   // pode ficar aberta por horas ("horário passou" e o Deadline Draft dependem dele).
   const [now, setNow] = useState(() => Date.now())
@@ -158,17 +161,22 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
               )}
 
               <SecaoFicha id="observacoes" kind="observacoes" titulo="Observações" resumo={resumoObservacoes}>
-                <div className="px-4 py-3">
+                <div className="px-4 pb-2 pt-3">
+                  {/* Cresce com o texto (de 3 até umas 10 linhas) e depois rola; o texto longo se lê na janela da nota. */}
                   <AutoSaveInput
                     as="textarea"
+                    aria-label="Observações"
                     placeholder="Recados rápidos para a equipe (ex: aguardando liberação da Receita)…"
-                    maxLength={1000}
+                    maxLength={LIMITE_NOTA}
                     rows={3}
                     value={proc.observacoes}
                     disabled={archived}
                     onSave={saveProcField('observacoes')}
-                    className="field-plain resize-none"
+                    className="field-plain custom-scrollbar field-sizing-content max-h-[15rem] min-h-[4.5rem] resize-none overflow-y-auto leading-normal"
                   />
+                  <div className="mt-1 flex justify-end">
+                    <Button variant="ghost" size="sm" icon={Maximize2} className="-mr-2" onClick={() => setNotaAberta(true)}>Abrir nota</Button>
+                  </div>
                 </div>
               </SecaoFicha>
 
@@ -210,6 +218,10 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
           </div>
         </footer>
       </div>
+
+      <AnimatePresence>
+        {notaAberta && <NotaModal proc={proc} onClose={() => setNotaAberta(false)} />}
+      </AnimatePresence>
     </SecoesContext.Provider>
   )
 }
