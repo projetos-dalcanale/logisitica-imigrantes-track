@@ -12,7 +12,8 @@ import { usePreferencia } from '../hooks/usePreferencia'
 import { useProcesses } from '../hooks/useProcesses'
 import { useFretes } from '../hooks/useFretes'
 import { usePendencias } from '../hooks/usePendencias'
-import { comRotulosAtuais } from '../lib/pendencias'
+import { comRotulosAtuais, rotulosParaGravar } from '../lib/pendencias'
+import { salvarRotulos } from '../lib/pendenciasDb'
 import { useRota } from '../hooks/useRota'
 import ProcessList from './ProcessList'
 import FreteList from './FreteList'
@@ -101,6 +102,17 @@ export default function AppShell() {
   const { pendencias, loading: loadingPendencias, erro: erroPendencias } = usePendencias()
   // Etiqueta do processo montada agora (com a referência atual), para a lista e o Início.
   const pendenciasVisiveis = useMemo(() => comRotulosAtuais(pendencias, processes), [pendencias, processes])
+  // Quem é dono do processo grava a etiqueta atual nas pendências ligadas a ele,
+  // para os colegas (que não carregam esse processo) também verem a referência.
+  const rotulosGravados = useRef('')
+  useEffect(() => {
+    if (loading || loadingPendencias) return
+    const mudancas = rotulosParaGravar(pendencias, processes)
+    const assinatura = JSON.stringify(mudancas)
+    if (!mudancas.length || assinatura === rotulosGravados.current) return
+    rotulosGravados.current = assinatura
+    salvarRotulos(mudancas).catch((error) => console.error('Erro ao atualizar etiquetas das pendências:', error))
+  }, [pendencias, processes, loading, loadingPendencias])
   const [openId, setOpenId] = useState(null)
   // Trocar de aba com o painel aberto fecha o painel; senão o mesmo processo
   // reapareceria em janela na aba nova (Início, por exemplo).

@@ -170,6 +170,14 @@ export const comRotulosAtuais = (pendencias, processes) => {
   })
 }
 
+// Etiquetas gravadas que ficaram desatualizadas, para quem é dono do processo
+// gravar a atual ([{ id, processoRotulo }]): cada conta só carrega os próprios
+// processos, então é assim que os colegas passam a ver a etiqueta nova.
+export const rotulosParaGravar = (pendencias, processes) => {
+  const atuais = comRotulosAtuais(pendencias, processes)
+  return atuais.filter((item, i) => item !== pendencias[i]).map(({ id, processoRotulo }) => ({ id, processoRotulo }))
+}
+
 // Rótulo que a edição mostra para o vínculo gravado: o atual do processo (achado
 // pelo id, mesmo que o cliente ou o documento tenham mudado) ou, se ele não está
 // mais na lista (arquivado, excluído), o texto gravado.

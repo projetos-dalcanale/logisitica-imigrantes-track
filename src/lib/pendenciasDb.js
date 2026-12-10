@@ -46,6 +46,19 @@ export const salvarOrdem = (mudancas) => {
   return trackSave(lote.commit())
 }
 
+// Atualiza a etiqueta do processo gravada nas pendências ([{ id, processoRotulo }]),
+// em lotes (o Firestore aceita até 500 gravações por lote). Só mexe nesse campo
+// (não conta como edição da pendência).
+export const salvarRotulos = (mudancas) => {
+  const lotes = []
+  for (let i = 0; i < mudancas.length; i += 400) {
+    const lote = writeBatch(db)
+    mudancas.slice(i, i + 400).forEach(({ id, processoRotulo }) => lote.update(doc(db, 'pendencias', id), { processoRotulo }))
+    lotes.push(lote.commit())
+  }
+  return Promise.all(lotes)
+}
+
 // Marca ou desmarca como feita: mexe só em feito/feitoEm/feitoPor (não sobrescreve o título).
 export const marcarFeita = (id, feito, email) => {
   const t = agora()
