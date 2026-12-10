@@ -139,7 +139,7 @@ export default function ProcessCard({ proc, now, onOpen, onAbrirNota, dragHandle
       )}
 
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <h3 className="truncate text-[15px] font-semibold tracking-[-0.015em] text-ink">{title || 'Sem nome'}</h3>
             {referencia && (
