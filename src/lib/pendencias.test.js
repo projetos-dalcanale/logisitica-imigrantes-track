@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agendaPendencias, blocosPorDia, diaLocal, novaPendencia, opcoesDeProcesso, quandoDia, reordenarDia, rotuloDoVinculo, rotuloProcesso, validarPendencia, vinculoEscolhido } from './pendencias'
+import { agendaPendencias, blocosPorDia, comRotulosAtuais, rotulosParaGravar, diaLocal, novaPendencia, opcoesDeProcesso, quandoDia, reordenarDia, rotuloDoVinculo, rotuloProcesso, validarPendencia, vinculoEscolhido } from './pendencias'
 
 // Quinta-feira, 22 out 2026, 10:00 (horário local).
 const NOW = new Date(2026, 9, 22, 10, 0).getTime()
@@ -124,6 +124,49 @@ describe('processo vinculado', () => {
   it('rótulo: cliente e documento; exportação usa o booking', () => {
     expect(rotuloProcesso(imp())).toBe('Agro Vale · DTA 26/0001')
     expect(rotuloProcesso({ id: 'e1', type: 'export', exportador: 'Café Sul', booking: 'B1', containers: [] })).toBe('Café Sul · Booking B1')
+  })
+
+  it('rótulo: exportação com referência mostra a referência logo depois do cliente', () => {
+    expect(rotuloProcesso({ id: 'e1', type: 'export', exportador: 'BR BEAUTY', booking: '95362204', referencia: ' FAT 26151 ', containers: [] })).toBe('BR BEAUTY · FAT 26151 · Booking 95362204')
+    expect(rotuloProcesso(imp({ referencia: 'X' }))).toBe('Agro Vale · DTA 26/0001')
+  })
+
+  it('etiquetas atuais: pendência ligada a processo carregado usa o rótulo de agora', () => {
+    const proc = { id: 'e1', type: 'export', status: 'active', exportador: 'BR BEAUTY', booking: '95362204', referencia: 'FAT 26151', containers: [] }
+    const ligada = p('2026-10-22', { processoId: 'e1', processoRotulo: 'BR BEAUTY · Booking 95362204' })
+    const [atual] = comRotulosAtuais([ligada], [proc])
+    expect(atual.processoRotulo).toBe('BR BEAUTY · FAT 26151 · Booking 95362204')
+    expect(atual.titulo).toBe(ligada.titulo)
+  })
+
+  it('etiquetas atuais: igual à lista de escolha, com (2) para processos de mesmo rótulo', () => {
+    const lista = [imp({ id: 'a' }), imp({ id: 'b' })]
+    const [pa, pb] = comRotulosAtuais([p('2026-10-22', { processoId: 'a', processoRotulo: 'x' }), p('2026-10-22', { processoId: 'b', processoRotulo: 'x' })], lista)
+    expect([pa.processoRotulo, pb.processoRotulo]).toEqual(['Agro Vale · DTA 26/0001', 'Agro Vale · DTA 26/0001 (2)'])
+  })
+
+  it('etiquetas atuais: processo arquivado carregado mantém o texto gravado (como na edição)', () => {
+    const gravada = p('2026-10-22', { processoId: 'i1', processoRotulo: 'Agro Vale · DTA antiga' })
+    expect(comRotulosAtuais([gravada], [imp({ status: 'archived' })])[0]).toBe(gravada)
+  })
+
+  it('rótulos para gravar: só as pendências cuja etiqueta gravada ficou desatualizada', () => {
+    const proc = { id: 'e1', type: 'export', status: 'active', exportador: 'BR BEAUTY', booking: '95362204', referencia: 'FAT 26151', containers: [] }
+    const velha = p('2026-10-22', { id: 'v', processoId: 'e1', processoRotulo: 'BR BEAUTY · Booking 95362204' })
+    const certa = p('2026-10-22', { id: 'c', processoId: 'e1', processoRotulo: 'BR BEAUTY · FAT 26151 · Booking 95362204' })
+    const alheia = p('2026-10-22', { id: 'a', processoId: 'de-outra-pessoa', processoRotulo: 'Outro · Booking 1' })
+    const solta = p('2026-10-22', { id: 's' })
+    expect(rotulosParaGravar([velha, certa, alheia, solta], [proc])).toEqual([{ id: 'v', processoRotulo: 'BR BEAUTY · FAT 26151 · Booking 95362204' }])
+  })
+
+  it('etiquetas atuais: processo fora da lista (arquivado, excluído) ou sem vínculo mantém o texto gravado', () => {
+    const fora = p('2026-10-22', { processoId: 'sumiu', processoRotulo: 'Antigo · Booking 1' })
+    const solta = p('2026-10-22', { processoId: null, processoRotulo: 'Texto antigo' })
+    const sem = p('2026-10-22')
+    const lista = comRotulosAtuais([fora, solta, sem], [imp()])
+    expect(lista[0]).toBe(fora)
+    expect(lista[1]).toBe(solta)
+    expect(lista[2]).toBe(sem)
   })
 
   it('sem documento usa os contêineres; sem cliente começa com "Sem nome"', () => {

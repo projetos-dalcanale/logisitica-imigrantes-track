@@ -154,8 +154,8 @@ function Linha({ item, atrasada, now, onEditar, onAbrirProcesso, alca, innerRef,
         <button
           type="button"
           onClick={() => onAbrirProcesso(item.processoId)}
-          title="Abrir o processo"
-          className="flex max-w-[16rem] shrink-0 items-center gap-1.5 rounded-full bg-navy-700/70 px-2.5 py-1 text-[13px] text-slate-300 transition-colors hover:bg-navy-700 hover:text-ink"
+          title={`Abrir o processo: ${item.processoRotulo}`}
+          className="flex max-w-[min(24rem,45%)] shrink-0 items-center gap-1.5 rounded-full bg-navy-700/70 px-2.5 py-1 text-[13px] text-slate-300 transition-colors hover:bg-navy-700 hover:text-ink"
         >
           <Link2 className="size-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span className="truncate">{item.processoRotulo}</span>
