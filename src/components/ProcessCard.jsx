@@ -73,7 +73,7 @@ function Meta({ icon: Icon, children, muted, inteiro, encolhe = '' }) {
 
 // Cartão de um processo. `dragHandle` (opcional) recebe as props do dnd-kit
 // para o ícone de arrastar; sem ele o card não é reordenável.
-export default function ProcessCard({ proc, now, onOpen, dragHandle, style, innerRef, dragging, selecionado }) {
+export default function ProcessCard({ proc, now, onOpen, onAbrirNota, dragHandle, style, innerRef, dragging, selecionado }) {
   const containers = proc.containers || []
   const isImport = proc.type === 'import'
   const title = isImport ? proc.importador : proc.exportador
@@ -142,7 +142,20 @@ export default function ProcessCard({ proc, now, onOpen, dragHandle, style, inne
             <h3 className="truncate text-[15px] font-semibold tracking-[-0.015em] text-ink">{title || 'Sem nome'}</h3>
             {proc.observacoes?.trim() && (
               <Tooltip label={proc.observacoes.length > 120 ? proc.observacoes.slice(0, 120) + '…' : proc.observacoes}>
-                <StickyNote className="size-3.5 shrink-0 text-yellow-500" strokeWidth={2.2} />
+                {onAbrirNota ? (
+                  // Abre a nota inteira sem abrir o processo.
+                  <button
+                    type="button"
+                    aria-label="Abrir observações"
+                    onClick={(e) => (e.stopPropagation(), onAbrirNota(proc.id))}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    className="-m-1 shrink-0 rounded-lg p-1 text-yellow-500 transition-colors hover:bg-yellow-500/15"
+                  >
+                    <StickyNote className="size-3.5" strokeWidth={2.2} />
+                  </button>
+                ) : (
+                  <StickyNote className="size-3.5 shrink-0 text-yellow-500" strokeWidth={2.2} />
+                )}
               </Tooltip>
             )}
           </div>
