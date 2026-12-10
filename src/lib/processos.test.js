@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  referenciaDoCard,
   filtrarProcessos,
   formatarDataHora,
   formatarDataHoraCurta,
@@ -536,5 +537,20 @@ describe('sugestão de placa no contêiner (placeholder da ficha)', () => {
   it('sem placa em lugar nenhum não sugere nada', () => {
     expect(sugestaoDePlaca({}, ct(), 'cavalo')).toBe('')
     expect(sugestaoDePlaca({}, ct(), 'carreta')).toBe('')
+  })
+})
+
+describe('referenciaDoCard', () => {
+  it('exportação mostra a referência sem espaços nas pontas', () => {
+    expect(referenciaDoCard({ type: 'export', referencia: ' FAT 26151 ' })).toBe('FAT 26151')
+  })
+
+  it('exportação sem referência (ou só espaços) não mostra nada', () => {
+    expect(referenciaDoCard({ type: 'export', referencia: '   ' })).toBe('')
+    expect(referenciaDoCard({ type: 'export' })).toBe('')
+  })
+
+  it('importação não mostra referência', () => {
+    expect(referenciaDoCard({ type: 'import', referencia: 'X' })).toBe('')
   })
 })
