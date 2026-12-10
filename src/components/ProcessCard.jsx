@@ -8,6 +8,7 @@ import {
   getDraftDeadlineInfo,
   distintos,
   formatarPlacas,
+  referenciaDoCard,
   transportePorContainer,
 } from '../lib/processos'
 import { contagemEtapas, etapasProcesso, processoConcluido, proximaAcao } from '../lib/etapas'
@@ -77,6 +78,7 @@ export default function ProcessCard({ proc, now, onOpen, onAbrirNota, dragHandle
   const containers = proc.containers || []
   const isImport = proc.type === 'import'
   const title = isImport ? proc.importador : proc.exportador
+  const referencia = referenciaDoCard(proc)
   const doc = isImport ? (proc.documentoTipo ? `${proc.documentoTipo} ${proc.documentoNumero || ''}` : proc.documento) : proc.booking && `Booking ${proc.booking}`
   const numeros = containers.map((c) => c.numero).filter(Boolean)
   const draftInfo = getDraftDeadlineInfo(proc, now)
@@ -137,9 +139,14 @@ export default function ProcessCard({ proc, now, onOpen, onAbrirNota, dragHandle
       )}
 
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <h3 className="truncate text-[15px] font-semibold tracking-[-0.015em] text-ink">{title || 'Sem nome'}</h3>
+            {referencia && (
+              <span title={referencia} className="max-w-[45%] shrink-0 truncate rounded-full bg-slate-500/15 px-2 py-px text-[12px] font-medium text-slate-400">
+                {referencia}
+              </span>
+            )}
             {proc.observacoes?.trim() && (
               <Tooltip label={proc.observacoes.length > 120 ? proc.observacoes.slice(0, 120) + '…' : proc.observacoes}>
                 {onAbrirNota ? (

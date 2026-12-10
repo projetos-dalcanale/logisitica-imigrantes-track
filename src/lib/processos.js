@@ -380,3 +380,7 @@ export const distintos = (valores) => [...new Set(valores.map((v) => (v || '').t
 // for placa fica como está. O valor salvo não muda.
 export const formatarPlacas = (texto) =>
   (texto || '').replace(/\b([A-Za-z]{3})[-\s]?(\d[A-Za-z0-9]\d{2})\b/g, (_, l, n) => `${l.toUpperCase()}-${n.toUpperCase()}`)
+
+// Referência que a equipe cadastra na exportação (ex: "FAT 26151"), mostrada
+// no card ao lado do cliente para diferenciar processos do mesmo cliente.
+export const referenciaDoCard = (proc) => (proc?.type === 'export' ? (proc.referencia || '').trim() : '')
