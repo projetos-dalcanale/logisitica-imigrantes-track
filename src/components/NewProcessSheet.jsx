@@ -11,6 +11,7 @@ import Modal, { SheetHeader } from './ui/Modal'
 import Button from './ui/Button'
 import Segmented from './ui/Segmented'
 import { Group, Row } from './ui/List'
+import { LIMITE_NOTA } from '../lib/nota'
 
 const EMPTY = {
   armador: '', motorista: '', placaCavalo: '', placaCarreta: '', observacoes: '',
@@ -290,7 +291,7 @@ export default function NewProcessSheet({ uid, processes, onClose, onCreated }) 
             <div className="px-4 py-3">
               <textarea
                 rows={3}
-                maxLength={1000}
+                maxLength={LIMITE_NOTA}
                 value={form.observacoes}
                 onChange={(e) => set('observacoes')(e.target.value)}
                 placeholder="Recados rápidos para a equipe (opcional)"
