@@ -126,7 +126,7 @@ export default function ContainerGroup({ proc, ct, index, processes, disabled, m
           <div className="min-w-0 flex-1">
             <AutoSaveInput
               type="text"
-              placeholder="ABCD 123.456-7"
+              placeholder="Informar número"
               maxLength={15}
               value={ct.numero}
               transform={(v) => {
@@ -151,15 +151,15 @@ export default function ContainerGroup({ proc, ct, index, processes, disabled, m
               <AutoSaveInput type="text" placeholder={proc.motorista || 'Nome'} maxLength={150} value={ct.motorista} disabled={disabled} onSave={save('motorista')} className={plainRight} />
             </Row>
             <Row label="Placa cavalo">
-              <AutoSaveInput type="text" placeholder={sugestaoDePlaca(proc, ct, 'cavalo') || 'ABC1D23'} maxLength={20} value={ct.placaCavalo} disabled={disabled} onSave={save('placaCavalo')} className={plainRight} />
+              <AutoSaveInput type="text" placeholder={sugestaoDePlaca(proc, ct, 'cavalo') || 'Informar placa'} maxLength={20} value={ct.placaCavalo} disabled={disabled} onSave={save('placaCavalo')} className={plainRight} />
             </Row>
             <Row label="Placa carreta">
-              <AutoSaveInput type="text" placeholder={sugestaoDePlaca(proc, ct, 'carreta') || 'XYZ9K88'} maxLength={20} value={ct.placaCarreta} disabled={disabled} onSave={save('placaCarreta')} className={plainRight} />
+              <AutoSaveInput type="text" placeholder={sugestaoDePlaca(proc, ct, 'carreta') || 'Informar placa'} maxLength={20} value={ct.placaCarreta} disabled={disabled} onSave={save('placaCarreta')} className={plainRight} />
             </Row>
             {/* Texto antigo de placas: aparece só enquanto cavalo e carreta do contêiner estão vazios. */}
             {temPlacasAntigas(ct) && (
               <Row label="Placas (antigo)">
-                <AutoSaveInput type="text" placeholder="ABC1D23" maxLength={150} value={ct.placas} disabled={disabled} onSave={save('placas')} className={plainRight} />
+                <AutoSaveInput type="text" placeholder="Informar placa" maxLength={150} value={ct.placas} disabled={disabled} onSave={save('placas')} className={plainRight} />
               </Row>
             )}
           </>

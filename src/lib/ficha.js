@@ -11,7 +11,7 @@ export const secoesDaFicha = (proc) => {
   if (proc.type === 'import' && cts.length === 1) secoes.push({ id: 'agendamentos', kind: 'agendamentos', label: 'Agendamentos' })
   secoes.push({ id: 'observacoes', kind: 'observacoes', label: 'Observações' })
   const solta = ehCargaSolta(proc)
-  cts.forEach((ct, i) => secoes.push({ id: `conteiner-${ct.id}`, kind: 'conteiner', label: solta ? 'Carga solta' : `Contêiner ${i + 1}` }))
+  cts.forEach((ct, i) => secoes.push({ id: `conteiner-${ct.id}`, kind: 'conteiner', label: solta ? 'Carga solta' : (cts.length > 1 && (ct.numero || '').trim()) || `Contêiner ${i + 1}` }))
   return secoes
 }
 
