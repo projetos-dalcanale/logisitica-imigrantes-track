@@ -11,6 +11,7 @@ import { comContainers, dadosDoProcesso, montarStatus, rotuloContainer } from '.
 import { agendamentosDosContainers, caixasDePrevisao, dadosDosContainers, desenharStatus, filtrosDeAgendamento, gradeDeAgendamentos, htmlDaImagem, imagemDoCanvas, imagemReduzida, opcoesDeStatus, rotuloDaUnidade, trocarProcesso } from '../lib/statusImagem'
 import Button from './ui/Button'
 import EmptyState from './ui/EmptyState'
+import Referencia from './ui/Referencia'
 import Segmented from './ui/Segmented'
 
 const RASCUNHO = 'logitrack-status-rascunho'
@@ -71,7 +72,10 @@ function ResumoProcesso({ proc }) {
         <Icon className="size-4" strokeWidth={2.25} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-ink">{dadosDoProcesso(proc).cliente || 'Sem nome'}</span>
+        <span className="flex items-center gap-1.5">
+          <span className="truncate text-sm font-medium text-ink">{dadosDoProcesso(proc).cliente || 'Sem nome'}</span>
+          <Referencia proc={proc} />
+        </span>
         <span className="block truncate text-xs text-slate-500">{resumoDoc(proc) || '—'}</span>
       </span>
     </>
@@ -125,7 +129,10 @@ function EscolherProcesso({ processos, valor, onChange }) {
         <button type="button" className="field flex min-h-12 items-center justify-between gap-3 text-left">
           {atual ? (
             <span className="min-w-0">
-              <span className="block truncate font-medium text-ink">{dadosDoProcesso(atual).cliente || 'Sem nome'}</span>
+              <span className="flex items-center gap-1.5">
+                <span className="truncate font-medium text-ink">{dadosDoProcesso(atual).cliente || 'Sem nome'}</span>
+                <Referencia proc={atual} />
+              </span>
               <span className="block truncate text-[13px] text-slate-400">{resumoDoc(atual) || '—'}</span>
             </span>
           ) : (

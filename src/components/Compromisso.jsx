@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { ExportIcon, ImportIcon } from './ui/icons'
+import Referencia from './ui/Referencia'
 import { quandoRelativo } from '../lib/etapas'
 import { dadosDoProcesso } from '../lib/status'
 
@@ -29,6 +30,7 @@ export default function Compromisso({ item, atrasado, onOpen, now }) {
         <span className="flex items-center gap-1.5 truncate text-[13px] text-slate-500">
           <Icon className="size-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span className="truncate font-mono">{item.numero || 'Sem contêiner'}</span>
+          <Referencia proc={item.proc} className="max-w-[50%]" />
         </span>
       </span>
       <ChevronRight className="size-4 shrink-0 text-slate-500/70" strokeWidth={2.4} aria-hidden="true" />
