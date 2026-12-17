@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { ChevronRight, CircleAlert, Plus, X } from 'lucide-react'
+import { combina } from '../lib/busca'
 import { formatarValor, totalFrete } from '../lib/fretes'
 import EmptyState from './ui/EmptyState'
 import Button from './ui/Button'
@@ -64,8 +65,8 @@ function FreteRow({ frete, onOpen }) {
 // com busca por cliente e observações.
 export default function FreteList({ fretes, loading, erro, onOpen, onNew, searchRef }) {
   const [busca, setBusca] = useState('')
-  const termo = busca.toLowerCase().trim()
-  const visiveis = termo ? fretes.filter((f) => [f.cliente, f.observacoes].filter(Boolean).join(' ').toLowerCase().includes(termo)) : fretes
+  const termo = busca.trim()
+  const visiveis = fretes.filter((f) => combina([f.cliente, f.observacoes], busca))
 
   const grupos = []
   visiveis.forEach((f) => {

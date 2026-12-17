@@ -4,9 +4,11 @@ import { Command } from 'cmdk'
 import { Check, ChevronDown, ChevronRight, Copy, Download, Image as ImageIcon, Plus, Search, Type } from 'lucide-react'
 import { ExportIcon, ImportIcon } from './ui/icons'
 import { useToast } from '../contexts/ToastContext'
+import { filtroDaLista } from '../lib/busca'
+import { camposDeBusca } from '../lib/processos'
 import { processosRecentes } from '../lib/recentes'
 import { comContainers, dadosDoProcesso, montarStatus, rotuloContainer } from '../lib/status'
-import { agendamentosDosContainers, caixasDePrevisao, dadosDosContainers, desenharStatus, filtrosDeAgendamento, gradeDeAgendamentos, htmlDaImagem, imagemDoCanvas, imagemReduzida, opcoesDeStatus, rotuloDaUnidade } from '../lib/statusImagem'
+import { agendamentosDosContainers, caixasDePrevisao, dadosDosContainers, desenharStatus, filtrosDeAgendamento, gradeDeAgendamentos, htmlDaImagem, imagemDoCanvas, imagemReduzida, opcoesDeStatus, rotuloDaUnidade, trocarProcesso } from '../lib/statusImagem'
 import Button from './ui/Button'
 import EmptyState from './ui/EmptyState'
 import Segmented from './ui/Segmented'
@@ -139,30 +141,28 @@ function EscolherProcesso({ processos, valor, onChange }) {
           collisionPadding={12}
           className="z-[70] w-[var(--radix-popover-trigger-width)] min-w-[280px] overflow-hidden rounded-xl bg-navy-800 shadow-lift ring-[0.5px] ring-black/5 dark:ring-white/10 data-[state=open]:animate-[pop-in_.14s_ease-out]"
         >
-          <Command loop>
+          <Command loop filter={filtroDaLista}>
             <div className="flex items-center gap-2 border-b border-slate-700/70 px-3">
               <Search className="size-4 text-slate-500" />
               <Command.Input placeholder="Cliente, DTA/DI/DUIMP, booking ou contêiner…" className="h-10 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-slate-500" />
             </div>
             <Command.List className="custom-scrollbar max-h-72 overflow-y-auto p-1.5">
               <Command.Empty className="py-6 text-center text-sm text-slate-500">Nenhum processo encontrado.</Command.Empty>
-              {processos.map((p) => {
-                const { cliente } = dadosDoProcesso(p)
-                return (
-                  <Command.Item
-                    key={p.id}
-                    value={`${cliente} ${resumoDoc(p)} ${p.id}`}
-                    onSelect={() => {
-                      onChange(p.id)
-                      setAberto(false)
-                    }}
-                    className="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5"
-                  >
-                    <ResumoProcesso proc={p} />
-                    {p.id === valor && <Check className="size-4 shrink-0 text-ink" strokeWidth={2.6} />}
-                  </Command.Item>
-                )
-              })}
+              {processos.map((p) => (
+                <Command.Item
+                  key={p.id}
+                  value={p.id}
+                  keywords={camposDeBusca(p)}
+                  onSelect={() => {
+                    onChange(p.id)
+                    setAberto(false)
+                  }}
+                  className="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5"
+                >
+                  <ResumoProcesso proc={p} />
+                  {p.id === valor && <Check className="size-4 shrink-0 text-ink" strokeWidth={2.6} />}
+                </Command.Item>
+              ))}
             </Command.List>
           </Command>
         </Popover.Content>
@@ -177,7 +177,7 @@ function EscolherProcesso({ processos, valor, onChange }) {
 // copiar e colar no e-mail do cliente. O rascunho fica salvo neste
 // navegador. Vindo do botão "Status" da ficha, a tela é recriada (key) já
 // com aquele processo.
-export default function StatusClientes({ processes, loading, procInicial }) {
+export default function StatusClientes({ processes, loading, procInicial, onTrocarProcesso }) {
   const showToast = useToast()
   const detalhesRef = useRef(null)
   const canvasRef = useRef(null)
@@ -185,8 +185,11 @@ export default function StatusClientes({ processes, loading, procInicial }) {
     .filter((p) => p.status === 'active' || p.id === procInicial)
     .sort((a, b) => dadosDoProcesso(a).cliente.localeCompare(dadosDoProcesso(b).cliente, 'pt-BR'))
 
-  const rascunho = lerRascunho()
-  const [procId, setProcId] = useState(() => procInicial || rascunho.procId || '')
+  const [rascunho] = useState(() => {
+    const salvo = lerRascunho()
+    return procInicial ? trocarProcesso(salvo, procInicial, processes.find((p) => p.id === procInicial)) : salvo
+  })
+  const [procId, setProcId] = useState(() => rascunho.procId || '')
   const [statusId, setStatusId] = useState(() => rascunho.statusId || '')
   const [titulo, setTitulo] = useState(() => rascunho.titulo || '')
   const [detalhes, setDetalhes] = useState(() => rascunho.detalhes || '')
@@ -262,19 +265,16 @@ export default function StatusClientes({ processes, loading, procInicial }) {
   }
 
   const escolherProcesso = (id) => {
-    setProcId(id)
-    setCtIds(null) // outro processo: volta a falar de todos os contêineres
-    if (id !== procId) {
-      // Outro navio: as previsões digitadas não valem mais.
-      setGate('')
-      setDeadline('')
-    }
-    // A lista de situações muda entre importação e exportação.
-    const novo = ativos.find((p) => p.id === id)
-    if (novo && !opcoesDeStatus(novo).some((o) => o.id === statusId)) {
-      setStatusId('')
-      setTitulo('')
-    }
+    if (id === procId) return
+    const novo = trocarProcesso({ procId, statusId }, id, ativos.find((p) => p.id === id))
+    setProcId(novo.procId)
+    setStatusId(novo.statusId)
+    setTitulo(novo.titulo)
+    setDetalhes(novo.detalhes)
+    setCtIds(novo.ctIds)
+    setGate(novo.gate)
+    setDeadline(novo.deadline)
+    onTrocarProcesso?.()
   }
 
   // Acrescenta a frase numa linha nova e seleciona o "__" para completar.

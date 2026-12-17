@@ -44,6 +44,15 @@ export const opcoesDeStatus = (proc) => {
   return proc.finalizacaoVazio === 'baixa' || ehCargaSolta(proc) ? opcoes.filter((o) => o.id !== 'devolvido') : opcoes
 }
 
+// Rascunho do status ao passar para outro processo: título, detalhes, previsões
+// e contêineres eram do anterior (muitas vezes outro cliente) e não podem ir
+// junto. Fica só a situação escolhida, com os textos prontos dela.
+export const trocarProcesso = (rascunho, id, proc) => {
+  if (id === rascunho.procId) return rascunho
+  const opcao = proc && opcoesDeStatus(proc).find((o) => o.id === rascunho.statusId)
+  return { ...rascunho, procId: id, statusId: opcao?.id || '', titulo: opcao?.titulo || '', detalhes: opcao?.detalhes || '', ctIds: null, gate: '', deadline: '' }
+}
+
 // Numeração, tara e lacre de cada contêiner (tara só com números ganha "kg").
 export const dadosDosContainers = (proc) =>
   (proc.containers || []).map((ct) => {

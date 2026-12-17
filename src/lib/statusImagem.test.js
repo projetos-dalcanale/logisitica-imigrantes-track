@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agendamentosDosContainers, caixasDePrevisao, crc32, dadosDosContainers, etapasDaImagem, fileiraDeCaixas, fileiraDeUnidades, filtrosDeAgendamento, gradeDeAgendamentos, gradeDosContainers, opcoesDeStatus, pngComDpi, quebrarLinhas, rotuloDaUnidade } from './statusImagem'
+import { agendamentosDosContainers, caixasDePrevisao, crc32, dadosDosContainers, etapasDaImagem, fileiraDeCaixas, fileiraDeUnidades, filtrosDeAgendamento, gradeDeAgendamentos, gradeDosContainers, opcoesDeStatus, pngComDpi, quebrarLinhas, rotuloDaUnidade, trocarProcesso } from './statusImagem'
 
 describe('imagem de status', () => {
   it('etapas e situações por tipo de processo', () => {
@@ -248,5 +248,34 @@ describe('caixas de dados da imagem', () => {
   it('identificação que não cabe em meia largura passa a lista para uma coluna', () => {
     const { caixas } = fileiraDeUnidades('Contêineres', ['A', 'x'.repeat(40)], 648, medir)
     expect(caixas[0].textos.map((t) => [t.dx, t.dy])).toEqual([[0, 0], [0, 26]])
+  })
+})
+
+describe('trocar o processo do status', () => {
+  const rascunho = { procId: 'cafe', statusId: 'navio', titulo: 'Navio do Café', detalhes: 'Motorista: Luciano.', filtroAgend: 'vazios', ctIds: ['c1'], gate: '20/12 às 08:00', deadline: '22/12 às 17:00' }
+
+  it('nada do que foi escrito para um cliente passa para o outro', () => {
+    expect(trocarProcesso(rascunho, 'acucar', { id: 'acucar', type: 'export' })).toEqual({
+      procId: 'acucar',
+      statusId: 'navio',
+      titulo: 'Previsões do navio',
+      detalhes: 'Conforme print em anexo, seguem abaixo as previsões do navio.',
+      filtroAgend: 'vazios',
+      ctIds: null,
+      gate: '',
+      deadline: '',
+    })
+  })
+
+  it('situação que não existe no outro tipo de processo é desmarcada', () => {
+    expect(trocarProcesso(rascunho, 'imp', { id: 'imp', type: 'import' })).toMatchObject({ statusId: '', titulo: '', detalhes: '' })
+  })
+
+  it('o mesmo processo continua de onde parou', () => {
+    expect(trocarProcesso(rascunho, 'cafe', { id: 'cafe', type: 'export' })).toEqual(rascunho)
+  })
+
+  it('processo que ainda não carregou também começa limpo', () => {
+    expect(trocarProcesso(rascunho, 'acucar', undefined)).toMatchObject({ procId: 'acucar', statusId: '', detalhes: '', gate: '' })
   })
 })

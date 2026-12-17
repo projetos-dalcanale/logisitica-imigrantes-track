@@ -1,3 +1,5 @@
+import { combina } from './busca'
+
 // Regras de negócio dos processos, sem nada de tela — reaproveitadas pelos
 // cards, pelo modal de detalhes, pelo resumo e pela exportação.
 
@@ -238,26 +240,22 @@ export const getProcessProgress = (proc) => {
   return total === 0 ? 0 : Math.round((done / total) * 100)
 }
 
+// Tudo por onde se procura um processo (lista, Ctrl+K e Status). O tipo do
+// documento entra para valer copiar do cartão ("DI 26/…", "Booking 135…").
+export const camposDeBusca = (proc) => [
+  proc.importador, proc.exportador, proc.armador, proc.referencia, proc.navio, proc.carga,
+  proc.documentoTipo, proc.documentoNumero, proc.documento, proc.booking && 'Booking', proc.booking,
+  proc.motorista, proc.placas, proc.placaCavalo, proc.placaCarreta,
+  ...(proc.containers || []).flatMap((c) => [c.numero, c.motorista, c.placas, c.placaCavalo, c.placaCarreta]),
+].filter(Boolean)
+
 // Filtra pela aba (import/export/archive) e pela busca rápida.
 export const filtrarProcessos = (processes, tab, searchQuery) => {
-  let filtered = processes.filter((p) => {
+  const filtered = processes.filter((p) => {
+    if (!combina([...camposDeBusca(p), p.observacoes], searchQuery)) return false
     if (tab === 'archive') return p.status === 'archived'
     return p.status === 'active' && p.type === tab
   })
-
-  const q = searchQuery.toLowerCase().trim()
-  if (q) {
-    filtered = filtered.filter((proc) => {
-      const campos = [
-        proc.armador, proc.motorista, proc.placas, proc.placaCavalo, proc.placaCarreta,
-        proc.importador, proc.exportador,
-        proc.documentoNumero, proc.documento, proc.booking, proc.referencia, proc.navio,
-        proc.observacoes, proc.carga,
-        ...(proc.containers || []).flatMap((c) => [c.numero, c.motorista, c.placas, c.placaCavalo, c.placaCarreta]),
-      ].filter(Boolean).join(' ').toLowerCase()
-      return campos.includes(q)
-    })
-  }
 
   return filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
 }
