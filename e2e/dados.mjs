@@ -18,7 +18,7 @@ export const processos = (userId) => [
   {
     id: 'exp-ativo',
     userId, type: 'export', status: 'active', createdAt: '2026-10-02T10:00:00.000Z',
-    exportador: 'Exportadora Teste', armador: 'Maersk', booking: 'BKG777',
+    exportador: 'Exportadora Teste', armador: 'Maersk', referencia: 'FAT 26151', booking: 'BKG777',
     containers: [{ id: 'c2', numero: 'MAEU 765.432-1', tipo: "40'HC", tara: '3800', lacre: 'LC-001', motorista: '', placas: '', checklist: {} }],
   },
   {
