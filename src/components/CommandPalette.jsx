@@ -2,6 +2,8 @@ import { Command } from 'cmdk'
 import { Archive, Building2, ClipboardList, House, CornerDownLeft, ListChecks, Mail, LogOut, Moon, Plus, ReceiptText, Search } from 'lucide-react'
 import { ExportIcon, ImportIcon } from './ui/icons'
 import Modal from './ui/Modal'
+import { filtroDaLista } from '../lib/busca'
+import { camposDeBusca } from '../lib/processos'
 
 const docDe = (p) =>
   p.type === 'import'
@@ -29,7 +31,7 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
 
   return (
     <Modal onClose={onClose} title="Busca rápida" size="md" className="bg-navy-800/90! backdrop-blur-2xl sm:max-w-xl!">
-      <Command loop className="flex max-h-[70vh] flex-col">
+      <Command loop filter={filtroDaLista} className="flex max-h-[70vh] flex-col">
         <div className="hairline-b flex items-center gap-3 px-4">
           <Search className="size-5 text-slate-500" />
           <Command.Input
@@ -46,14 +48,12 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
             {ordenados.map((p) => {
               const titulo = (p.type === 'import' ? p.importador : p.exportador) || 'Sem nome'
               const doc = docDe(p)
-              const busca = [titulo, p.armador, doc, p.referencia, p.navio, p.motorista, p.placas, p.placaCavalo, p.placaCarreta, p.carga, ...(p.containers || []).flatMap((c) => [c.numero, c.motorista, c.placas, c.placaCavalo, c.placaCarreta])]
-                .filter(Boolean)
-                .join(' ')
               const Icon = p.status === 'archived' ? Archive : p.type === 'import' ? ImportIcon : ExportIcon
               return (
                 <Command.Item
                   key={p.id}
-                  value={`${busca} ${p.id}`}
+                  value={p.id}
+                  keywords={[titulo, ...camposDeBusca(p)]}
                   onSelect={() => onOpenProcess(p.id)}
                   className="group flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5"
                 >
@@ -77,7 +77,8 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
               {fretes.map((f) => (
                 <Command.Item
                   key={f.id}
-                  value={`frete ${f.cliente} ${f.observacoes || ''} ${f.id}`}
+                  value={`frete ${f.id}`}
+                  keywords={['frete', f.cliente, f.observacoes || '']}
                   onSelect={() => onOpenFrete(f.id)}
                   className="group flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5"
                 >

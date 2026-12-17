@@ -362,7 +362,7 @@ export default function AppShell() {
                   <Inicio processes={processes} loading={loading} onOpen={setOpenId} onIr={setActiveTab} pendencias={pendenciasVisiveis} onEditarPendencia={setPendenciaOpen} onAbrirProcesso={abrirProcesso} />
                 ) : activeTab === 'status' ? (
                   <Suspense fallback={null}>
-                    <StatusClientes key={statusPedido} processes={processes} loading={loading} procInicial={statusProc} />
+                    <StatusClientes key={statusPedido} processes={processes} loading={loading} procInicial={statusProc} onTrocarProcesso={() => setStatusProc(null)} />
                   </Suspense>
                 ) : isFretes ? (
                   <FreteList fretes={fretes} loading={loadingFretes} erro={erroFretes} onOpen={setFreteOpen} onNew={() => setFreteOpen('new')} searchRef={searchRef} />

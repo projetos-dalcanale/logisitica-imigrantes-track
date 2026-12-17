@@ -65,4 +65,12 @@ test('escolhe de quais contêineres falar e o tipo aparece ao lado do número', 
   await page.getByRole('button', { name: 'Marcar todos' }).click()
   await expect(page.getByRole('checkbox', { name: "STAT 100.002-0 (20'DC)" })).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByRole('button', { name: 'Marcar todos' })).toHaveCount(0)
+
+  // o que foi escrito para este cliente não vai junto quando o Status é aberto pela ficha de outro
+  await page.locator('#status-detalhes').fill('Só para este cliente')
+  await page.locator('aside').getByRole('button', { name: /Exportações/ }).click()
+  await page.getByRole('heading', { level: 3, name: 'Exportadora Teste' }).click()
+  await page.getByRole('button', { name: 'Status', exact: true }).click()
+  await expect(page.getByRole('button', { name: /Exportadora Teste/ })).toBeVisible()
+  await expect(page.locator('#status-detalhes')).toHaveValue('')
 })

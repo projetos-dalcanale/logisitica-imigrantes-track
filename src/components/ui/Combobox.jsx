@@ -2,6 +2,7 @@ import { useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Command } from 'cmdk'
 import { Check, ChevronDown, ChevronsUpDown, Plus, Search, X } from 'lucide-react'
+import { filtroDaLista } from '../../lib/busca'
 
 // Seleção com busca (Popover + cmdk). Dá pra criar um item novo direto do
 // texto digitado (`onCreate`). Valores antigos fora da lista continuam
@@ -68,7 +69,7 @@ export default function Combobox({
           collisionPadding={12}
           className="z-[70] w-[var(--radix-popover-trigger-width)] min-w-[240px] overflow-hidden rounded-xl bg-navy-800 shadow-lift ring-[0.5px] ring-black/5 dark:ring-white/10 data-[state=open]:animate-[pop-in_.14s_ease-out]"
         >
-          <Command loop>
+          <Command loop filter={filtroDaLista}>
             <div className="flex items-center gap-2 border-b border-slate-700/70 px-3">
               <Search className="size-4 text-slate-500" />
               <Command.Input

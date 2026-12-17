@@ -4,6 +4,7 @@ import { CirclePlus, Pencil, Trash2 } from 'lucide-react'
 import { REGISTRY_CONFIG, useRegistries } from '../contexts/RegistriesContext'
 import { useToast } from '../contexts/ToastContext'
 import { useDialog } from '../contexts/DialogContext'
+import { combina } from '../lib/busca'
 import Modal, { SheetHeader } from './ui/Modal'
 import Button from './ui/Button'
 import Segmented from './ui/Segmented'
@@ -28,7 +29,7 @@ export default function RegistriesModal({ onClose }) {
   const [filtro, setFiltro] = useState('')
   const cfg = REGISTRY_CONFIG[cat]
   const lista = lists[cat]
-  const visiveis = lista.filter((n) => n.toLowerCase().includes(filtro.toLowerCase().trim()))
+  const visiveis = lista.filter((n) => combina([n], filtro))
 
   const editar = async (nomeAntigo) => {
     const raw = await prompt({ title: `Renomear ${cfg.novo}`, defaultValue: nomeAntigo, confirmLabel: 'Renomear' })
