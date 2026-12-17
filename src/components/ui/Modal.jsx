@@ -35,10 +35,12 @@ function PhoneSheet({ onClose, title, description, grouped, children }) {
     if (!presente && !open) liberar?.()
   }, [presente, open, liberar])
 
-  const fimDaAnimacao = (aberta) => {
+  const fimDaAnimacao = async (aberta) => {
     if (aberta) return
-    if (presente) onClose() // fechou arrastando: avisa quem usa
-    else liberar?.() // removida por quem usa: terminou de descer
+    if (presente) {
+      // fechou arrastando: avisa quem usa (false = a pessoa quis continuar)
+      if ((await onClose()) === false) setOpen(true)
+    } else liberar?.() // removida por quem usa: terminou de descer
   }
 
   return (

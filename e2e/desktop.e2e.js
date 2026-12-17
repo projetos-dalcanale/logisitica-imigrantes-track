@@ -22,7 +22,8 @@ const criarImportacao = async (page, nome) => {
   await page.getByRole('button', { name: 'Obrigatório' }).click()
   await page.getByRole('option', { name: 'MSC', exact: true }).click()
   await page.getByRole('button', { name: 'Criar' }).click()
-  await expect(page.getByText(nome)).toBeVisible()
+  // na tela larga a ficha do processo novo já abre ao lado: o nome aparece duas vezes
+  await expect(page.getByText(nome).first()).toBeVisible()
 }
 
 test.describe('painel lateral (tela larga)', () => {
