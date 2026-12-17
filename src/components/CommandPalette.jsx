@@ -2,6 +2,7 @@ import { Command } from 'cmdk'
 import { Archive, Building2, ClipboardList, House, CornerDownLeft, ListChecks, Mail, LogOut, Moon, Plus, ReceiptText, Search } from 'lucide-react'
 import { ExportIcon, ImportIcon } from './ui/icons'
 import Modal from './ui/Modal'
+import Referencia from './ui/Referencia'
 import { filtroDaLista } from '../lib/busca'
 import { camposDeBusca } from '../lib/processos'
 
@@ -61,7 +62,10 @@ export default function CommandPalette({ processes, fretes = [], onClose, onOpen
                     <Icon className="size-4" strokeWidth={2.25} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium text-ink">{titulo}</div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-sm font-medium text-ink">{titulo}</span>
+                      <Referencia proc={p} />
+                    </div>
                     <div className="truncate text-xs text-slate-500">
                       {[p.armador, doc, p.status === 'archived' && 'Arquivado'].filter(Boolean).join(' · ') || '—'}
                     </div>
