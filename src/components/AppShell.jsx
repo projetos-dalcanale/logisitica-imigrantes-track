@@ -416,11 +416,18 @@ export default function AppShell() {
               key="new"
               uid={user.uid}
               processes={processes}
+              tipoInicial={activeTab === 'export' ? 'export' : 'import'}
               onClose={() => setNewOpen(false)}
-              onCreated={(type) => {
+              onCreated={(type, id) => {
                 setNewOpen(false)
                 setCriados((n) => n + 1)
                 setActiveTab(type) // mostra a aba onde o processo novo aparece
+                // Com a ficha ao lado da lista, ela já abre no processo novo. Em
+                // janela (tela menor) taparia a lista: fica o botão no aviso.
+                // Abre só depois da troca de aba, para o Voltar do navegador fechar
+                // primeiro a ficha e depois voltar de aba.
+                if (painelLateral) setTimeout(() => setOpenId(id))
+                showToast('Processo criado.', 'success', painelLateral ? {} : { acao: { rotulo: 'Abrir', onClick: () => setOpenId(id) } })
               }}
             />
           )}
