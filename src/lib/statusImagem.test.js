@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agendamentosDosContainers, caixasDePrevisao, crc32, dadosDosContainers, etapasDaImagem, filtrosDeAgendamento, gradeDeAgendamentos, gradeDosContainers, opcoesDeStatus, pngComDpi, quebrarLinhas, rotuloDaUnidade } from './statusImagem'
+import { agendamentosDosContainers, caixasDePrevisao, crc32, dadosDosContainers, etapasDaImagem, fileiraDeCaixas, fileiraDeUnidades, filtrosDeAgendamento, gradeDeAgendamentos, gradeDosContainers, opcoesDeStatus, pngComDpi, quebrarLinhas, rotuloDaUnidade } from './statusImagem'
 
 describe('imagem de status', () => {
   it('etapas e situações por tipo de processo', () => {
@@ -204,5 +204,49 @@ describe('tipo do contêiner nas tabelas da imagem', () => {
     expect(agendamentosDosContainers(proc, 'ambos').linhas.map((l) => l.numero)).toEqual(["MSCU 1 (20'DC)", 'MSCU 2'])
     const solta = { type: 'import', modalidade: 'solta', carga: '104 caixas', containers: [{ id: 'a', numero: '', tipo: "40'HC", checklist: {} }] }
     expect(agendamentosDosContainers(solta, 'cheios').linhas.map((l) => l.numero)).toEqual(['104 caixas'])
+  })
+})
+
+describe('caixas de dados da imagem', () => {
+  const medir = (t) => t.length * 9
+  const textos = (caixa) => caixa.textos.map((t) => t.texto)
+
+  it('sem ajuste, as caixas dividem a largura por igual', () => {
+    const { caixas, altura } = fileiraDeCaixas([['Cliente', 'ACME'], ['DTA', '26/1'], ['Carga', '104 caixas']], 648, medir)
+    expect(caixas.map((c) => [c.x, c.largura])).toEqual([[0, 208], [220, 208], [440, 208]])
+    expect(altura).toBe(79)
+  })
+
+  it('um contêiner: a última caixa cresce para o número e o tipo ficarem na mesma linha', () => {
+    const caixas = [['Cliente', 'ACME'], ['DTA', '26/1'], ['Contêiner', "MRSU 449.407-9 (40'HC)"]]
+    expect(textos(fileiraDeCaixas(caixas, 648, medir).caixas[2])).toHaveLength(2)
+    const ajustada = fileiraDeCaixas(caixas, 648, medir, true).caixas
+    expect(textos(ajustada[2])).toEqual(["MRSU 449.407-9 (40'HC)"])
+    expect(ajustada[2].x + ajustada[2].largura).toBeCloseTo(648)
+    expect(ajustada[0].largura).toBeCloseTo(ajustada[1].largura)
+  })
+
+  it('a última caixa não encolhe com texto curto nem espreme as outras com texto longo', () => {
+    const com = (v) => fileiraDeCaixas([['Cliente', 'ACME'], ['DTA', '26/1'], ['Contêiner', v]], 648, medir, true).caixas
+    expect(com('MSCU 1')[2].largura).toBe(208)
+    expect(com('palavra '.repeat(30))[0].largura).toBeGreaterThan(180)
+  })
+
+  it('vários contêineres: uma caixa da largura toda, em duas colunas alinhadas com as caixas de cima', () => {
+    const { caixas, altura } = fileiraDeUnidades('Contêineres', ['A', 'B', 'C'], 648, medir)
+    const deCima = fileiraDeCaixas([['Cliente', 'ACME'], ['DTA', '26/1']], 648, medir).caixas
+    expect(caixas).toHaveLength(1)
+    expect(caixas[0]).toMatchObject({ rotulo: 'Contêineres', x: 0, largura: 648 })
+    expect(caixas[0].textos).toEqual([
+      { texto: 'A', dx: 0, dy: 0 },
+      { texto: 'B', dx: deCima[1].x, dy: 0 },
+      { texto: 'C', dx: 0, dy: 26 },
+    ])
+    expect(altura).toBe(105)
+  })
+
+  it('identificação que não cabe em meia largura passa a lista para uma coluna', () => {
+    const { caixas } = fileiraDeUnidades('Contêineres', ['A', 'x'.repeat(40)], 648, medir)
+    expect(caixas[0].textos.map((t) => [t.dx, t.dy])).toEqual([[0, 0], [0, 26]])
   })
 })
