@@ -142,6 +142,38 @@ export const quebrarLinhas = (texto, largura, medir) => {
   return linhas
 }
 
+// CAIXAS DE DADOS: cada fileira diz onde fica cada caixa (`x`, `largura`) e
+// cada texto dentro dela (`dx`, `dy`, a partir do primeiro). `medir` dá a
+// largura do texto na fonte dos valores.
+const VAO = 12 // entre caixas
+const RECUO = 14 // da borda da caixa até o texto
+const alturaDaCaixa = (ultimoDy) => 22 + 20 + ultimoDy + 21 + 16
+
+// Caixas [rótulo, valor] lado a lado, com a mesma largura. Com
+// `ajustarUltima`, a última cresce (até 40%) para o valor caber numa linha só.
+export const fileiraDeCaixas = (caixas, total, medir, ajustarUltima = false) => {
+  const util = total - (caixas.length - 1) * VAO
+  const igual = util / caixas.length
+  const ultima = ajustarUltima ? Math.max(igual, Math.min(Math.ceil(medir(caixas.at(-1)[1])) + 2 * RECUO, util * 0.4)) : igual
+  const demais = caixas.length > 1 ? (util - ultima) / (caixas.length - 1) : 0
+  const prontas = caixas.map(([rotulo, valor], i) => {
+    const largura = i === caixas.length - 1 ? ultima : demais
+    const textos = quebrarLinhas(valor, largura - 2 * RECUO, medir).map((texto, j) => ({ texto, dx: 0, dy: j * 21 }))
+    return { rotulo, x: i * (demais + VAO), largura, textos }
+  })
+  return { caixas: prontas, altura: alturaDaCaixa(Math.max(...prontas.map((c) => (c.textos.length - 1) * 21))) }
+}
+
+// Vários contêineres: uma caixa da largura toda, em duas colunas alinhadas com
+// as duas caixas de cima (cliente e documento). Se algum não couber em meia
+// largura, um por linha.
+export const fileiraDeUnidades = (rotulo, unidades, total, medir) => {
+  const passo = (total + VAO) / 2
+  const colunas = Math.max(...unidades.map(medir)) <= passo - VAO - RECUO ? 2 : 1
+  const textos = unidades.map((texto, i) => ({ texto, dx: (i % colunas) * passo, dy: Math.floor(i / colunas) * 26 }))
+  return { caixas: [{ rotulo, x: 0, largura: total, textos }], altura: alturaDaCaixa(textos.at(-1).dy) }
+}
+
 // PNG com DPI (chunk pHYs): com 2x de resolução, marcar 192 DPI faz o
 // Outlook/Word mostrarem a imagem no tamanho certo, sem ficar gigante.
 const TABELA_CRC = (() => {
@@ -223,7 +255,7 @@ export const caixasDePrevisao = (proc, { gate = '', deadline = '' } = {}) =>
 // Calcula a altura e desenha o cartão. `canvas` é redimensionado. `destaque`:
 // caixas [rótulo, valor] numa fileira ACIMA de cliente/documento (o assunto
 // principal do status, ex.: previsões do navio); com ela, os contêineres
-// saem da fileira de baixo, que fica só com cliente e documento.
+// não aparecem: embaixo ficam só cliente e documento.
 export const desenharStatus = (canvas, { proc, titulo, detalhes, etapa, tabela = false, grade = null, destaque = [], data = new Date() }) => {
   const ctx = canvas.getContext('2d')
   const { cliente, documento, unidades, rotuloUnidade } = dadosDoProcesso(proc)
@@ -243,19 +275,23 @@ export const desenharStatus = (canvas, { proc, titulo, detalhes, etapa, tabela =
   const info = [
     ['Cliente', cliente || '—'],
     [documento?.rotulo || 'Documento', documento?.numero || '—'],
-    // Um contêiner por linha, para o número não quebrar no meio. Com a
-    // tabela de dados, os contêineres aparecem nela; com destaque, ficam de fora.
-    !quadro && !destaque.length && [rotuloUnidade, unidades.join('\n') || '—'],
-  ].filter(Boolean)
+  ]
+  // Um contêiner só (ou a carga solta) fica ao lado de cliente e documento;
+  // vários ganham a própria caixa embaixo. Com a tabela de dados, os
+  // contêineres aparecem nela; com destaque, ficam de fora.
+  const mostrarUnidades = !quadro && !destaque.length
+  const varias = mostrarUnidades && unidades.length > 1
+  const unica = mostrarUnidades && !varias
+  if (unica) info.push([rotuloUnidade, unidades[0] || '—'])
   const linhasTabela = quadro ? quadro.linhas : []
   const alturaTabela = quadro ? 38 + Math.max(linhasTabela.length, 1) * 40 + 6 : 0
-  // Cada fileira de caixas divide a largura entre as suas caixas.
-  const fileiras = [destaque, info].filter((f) => f.length).map((caixas) => {
-    const larguraColuna = (W - 2 * M - (caixas.length - 1) * 12) / caixas.length
-    const linhas = caixas.map(([, v]) => quebrarLinhas(v, larguraColuna - 28, medir(fonte(600, 15))))
-    return { caixas, larguraColuna, linhas, altura: 22 + 20 + Math.max(...linhas.map((l) => l.length)) * 21 + 16 }
-  })
-  const alturaInfo = fileiras.reduce((s, f) => s + f.altura, 0) + (fileiras.length - 1) * 12
+  const medirValor = medir(fonte(600, 15))
+  const fileiras = [
+    destaque.length && fileiraDeCaixas(destaque, W - 2 * M, medirValor),
+    fileiraDeCaixas(info, W - 2 * M, medirValor, unica && !ehCargaSolta(proc)),
+    varias && fileiraDeUnidades(rotuloUnidade, unidades, W - 2 * M, medirValor),
+  ].filter(Boolean)
+  const alturaInfo = fileiras.reduce((s, f) => s + f.altura, 0) + (fileiras.length - 1) * VAO
 
   const H_TOPO = 92
   let altura = H_TOPO + 34 + 18 + linhasTitulo.length * 36
@@ -401,21 +437,21 @@ export const desenharStatus = (canvas, { proc, titulo, detalhes, etapa, tabela =
 
   // Dados do processo em caixinhas.
   y += 28
-  fileiras.forEach(({ caixas, larguraColuna, linhas, altura: alturaFileira }, f) => {
-    if (f > 0) y += 12
-    caixas.forEach(([rotulo], i) => {
-      const x = M + i * (larguraColuna + 12)
+  fileiras.forEach(({ caixas, altura: alturaFileira }, f) => {
+    if (f > 0) y += VAO
+    caixas.forEach(({ rotulo, x: xCaixa, largura, textos }) => {
+      const x = M + xCaixa
       ctx.fillStyle = COR.fundoInfo
-      retanguloArredondado(ctx, x, y, larguraColuna, alturaFileira, 12)
+      retanguloArredondado(ctx, x, y, largura, alturaFileira, 12)
       ctx.fill()
       ctx.font = fonte(600, 11)
       ctx.fillStyle = COR.cinzaClaro
       ctx.letterSpacing = '1px'
-      ctx.fillText(rotulo.toUpperCase(), x + 14, y + 24)
+      ctx.fillText(rotulo.toUpperCase(), x + RECUO, y + 24)
       ctx.letterSpacing = '0px'
       ctx.font = fonte(600, 15)
       ctx.fillStyle = COR.tinta
-      linhas[i].forEach((linha, j) => ctx.fillText(linha, x + 14, y + 46 + j * 21))
+      textos.forEach(({ texto, dx, dy }) => ctx.fillText(texto, x + RECUO + dx, y + 46 + dy))
     })
     y += alturaFileira
   })
