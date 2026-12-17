@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import { ChevronRight } from 'lucide-react'
-import { agendaDoDia } from '../lib/etapas'
+import { agendaDoDia, atrasadosPorProcesso } from '../lib/etapas'
 import { agendaPendencias, quandoDia } from '../lib/pendencias'
 import Compromisso from './Compromisso'
 import PendenciaCompromisso from './PendenciaCompromisso'
 import SemanaChart from './SemanaChart'
 import FaixaNumeros from './ui/FaixaNumeros'
+import ListaCurta from './ui/ListaCurta'
 
 // Quantas pendências de "Próximos dias" e quantos processos atrasados aparecem
 // no Início; o resto fica nas abas.
@@ -53,7 +54,7 @@ export default function Inicio({ processes, loading, onOpen, onIr, pendencias = 
   }, [])
 
   const ativos = processes.filter((p) => p.status === 'active')
-  const atrasados = agendaDoDia(ativos, now).atrasados
+  const atrasados = atrasadosPorProcesso(agendaDoDia(ativos, now).atrasados)
   const pend = agendaPendencias(pendencias, now)
   const abertas = pend.atrasadas.length + pend.hoje.length + pend.amanha.length + pend.proximas.length
   const rolarPara = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -111,12 +112,9 @@ export default function Inicio({ processes, loading, onOpen, onIr, pendencias = 
                 <span className="text-[13px] font-medium tabular-nums text-slate-500">{atrasados.length}</span>
               </div>
               <div className="card divide-y divide-slate-700/80 overflow-hidden">
-                {atrasados.slice(0, MAX_PROCESSOS_ATRASADOS).map((item, i) => (
-                  <Compromisso key={`${item.proc.id}-${item.rotulo}-${item.numero}-${i}`} item={item} atrasado onOpen={onOpen} now={now} />
-                ))}
-                {atrasados.length > MAX_PROCESSOS_ATRASADOS && (
-                  <p className="px-4 py-2 text-[13px] text-slate-500">e mais {atrasados.length - MAX_PROCESSOS_ATRASADOS} — veja nas listas de Importações e Exportações</p>
-                )}
+                <ListaCurta itens={atrasados} max={MAX_PROCESSOS_ATRASADOS}>
+                  {(item) => <Compromisso key={item.proc.id} item={item} atrasado onOpen={onOpen} now={now} />}
+                </ListaCurta>
               </div>
             </section>
           )}
