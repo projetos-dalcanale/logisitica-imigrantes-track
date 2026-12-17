@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import * as Popover from '@radix-ui/react-popover'
 import { CircleMinus, CirclePlus } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useDialog } from '../contexts/DialogContext'
 import { useToast } from '../contexts/ToastContext'
+import { useFecharComAviso } from '../hooks/useFecharComAviso'
 import { mensagemDeErro } from '../lib/mensagens'
 import { CAMPOS_PADRAO, TIPOS_CAMPO, atualizarFrete, criarFrete, excluirFrete, formatarValor, novaFicha } from '../lib/fretes'
 import { formatarDataHora } from '../lib/processos'
@@ -77,11 +78,14 @@ function AdicionarCampo({ campos, onAdd }) {
   )
 }
 
-function FreteForm({ inicial, fretes, onCancel, onSaved }) {
+function FreteForm({ inicial, fretes, onCancel, onSaved, onMudou }) {
   const { user } = useAuth()
   const { confirm } = useDialog()
   const showToast = useToast()
   const [form, setForm] = useState(() => ({ ...novaFicha(), ...inicial, campos: (inicial?.campos || novaFicha().campos).map((c) => ({ ...c })) }))
+  const [original] = useState(form)
+  const mudou = JSON.stringify(form) !== JSON.stringify(original)
+  useEffect(() => onMudou(mudou), [mudou, onMudou])
   const [saving, setSaving] = useState(false)
   const [erroNome, setErroNome] = useState(false)
 
@@ -248,6 +252,9 @@ export default function FreteModal({ frete, fretes, onClose, onSaved }) {
   const { confirm } = useDialog()
   const showToast = useToast()
   const [editando, setEditando] = useState(!frete)
+  const [mudou, setMudou] = useState(false)
+  const sair = useFecharComAviso(editando && mudou, onClose)
+  const cancelar = useFecharComAviso(mudou, () => (frete ? setEditando(false) : onClose()))
 
   const excluir = async () => {
     const ok = await confirm({
@@ -263,12 +270,13 @@ export default function FreteModal({ frete, fretes, onClose, onSaved }) {
   }
 
   return (
-    <Modal onClose={onClose} title={frete ? `Frete — ${frete.cliente}` : 'Novo cliente'} size="md" sheet grouped>
+    <Modal onClose={sair} title={frete ? `Frete — ${frete.cliente}` : 'Novo cliente'} size="md" sheet grouped>
       {editando ? (
         <FreteForm
           inicial={frete}
           fretes={fretes}
-          onCancel={() => (frete ? setEditando(false) : onClose())}
+          onMudou={setMudou}
+          onCancel={cancelar}
           onSaved={(id) => {
             setEditando(false)
             onSaved(id)

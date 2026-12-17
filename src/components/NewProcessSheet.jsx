@@ -12,6 +12,8 @@ import Button from './ui/Button'
 import Segmented from './ui/Segmented'
 import { Group, Row } from './ui/List'
 import { LIMITE_NOTA } from '../lib/nota'
+import { novoProcessoMudou } from '../lib/rascunho'
+import { useFecharComAviso } from '../hooks/useFecharComAviso'
 
 const EMPTY = {
   armador: '', motorista: '', placaCavalo: '', placaCarreta: '', observacoes: '',
@@ -25,14 +27,16 @@ const novaUnidade = () => ({ key: ++unidadeSeq, numero: '', tipo: '', motorista:
 
 // NOVO PROCESSO: folha no estilo iOS (Cancelar · título · Criar) com o
 // formulário em listas agrupadas. Contêineres são opcionais.
-export default function NewProcessSheet({ uid, processes, onClose, onCreated }) {
+// `tipoInicial`: aberto a partir de Exportações, já vem em Exportação.
+export default function NewProcessSheet({ uid, processes, tipoInicial = 'import', onClose, onCreated }) {
   const showToast = useToast()
   const { confirm } = useDialog()
-  const [type, setType] = useState('import')
+  const [type, setType] = useState(tipoInicial)
   const [form, setForm] = useState(EMPTY)
   const [unidades, setUnidades] = useState(() => [novaUnidade()])
   const [saving, setSaving] = useState(false)
   const [armadorFaltando, setArmadorFaltando] = useState(false)
+  const fechar = useFecharComAviso(!saving && novoProcessoMudou(EMPTY, form, unidades), onClose)
   const isImport = type === 'import'
   // Carga solta só existe na importação: uma carga descrita em texto, sem contêiner.
   const solta = isImport && form.modalidade === 'solta'
@@ -114,9 +118,8 @@ export default function NewProcessSheet({ uid, processes, onClose, onCreated }) 
 
     setSaving(true)
     try {
-      await criarProcesso(data)
-      showToast('Processo criado.')
-      onCreated(type)
+      const { id } = await criarProcesso(data)
+      onCreated(type, id)
     } catch (error) {
       console.error('Erro ao salvar:', error)
       showToast('Não foi possível criar o processo. Verifique a conexão e tente de novo.', 'error')
@@ -125,11 +128,11 @@ export default function NewProcessSheet({ uid, processes, onClose, onCreated }) 
   }
 
   return (
-    <Modal onClose={onClose} title="Novo processo" size="md" sheet grouped>
+    <Modal onClose={fechar} title="Novo processo" size="md" sheet grouped>
       <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
         <SheetHeader
           title="Novo processo"
-          left={<Button variant="plain" className="px-1" onClick={onClose}>Cancelar</Button>}
+          left={<Button variant="plain" className="px-1" onClick={fechar}>Cancelar</Button>}
           right={<Button type="submit" variant="plain" className="px-1 font-semibold" loading={saving}>Criar</Button>}
         />
         <div className="custom-scrollbar flex-1 space-y-6 overflow-y-auto px-4 pb-10 pt-2 sm:px-5">

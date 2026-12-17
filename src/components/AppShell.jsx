@@ -416,11 +416,16 @@ export default function AppShell() {
               key="new"
               uid={user.uid}
               processes={processes}
+              tipoInicial={activeTab === 'export' ? 'export' : 'import'}
               onClose={() => setNewOpen(false)}
-              onCreated={(type) => {
+              onCreated={(type, id) => {
                 setNewOpen(false)
                 setCriados((n) => n + 1)
                 setActiveTab(type) // mostra a aba onde o processo novo aparece
+                // Com a ficha ao lado da lista, ela já abre no processo novo. Em
+                // janela (tela menor) taparia a lista: fica o botão no aviso.
+                if (painelLateral) setOpenId(id)
+                showToast('Processo criado.', 'success', painelLateral ? {} : { acao: { rotulo: 'Abrir', onClick: () => setOpenId(id) } })
               }}
             />
           )}
