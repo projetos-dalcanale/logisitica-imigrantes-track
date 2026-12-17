@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react'
-import { collection, onSnapshot } from 'firebase/firestore'
+import { collection } from 'firebase/firestore'
 import { db } from '../lib/banco'
+import { ouvirLista } from '../lib/ouvirLista'
 
 // Tabela de fretes de todos os clientes, em tempo real e em ordem alfabética.
-export function useFretes() {
+export function useFretes(tentativa = 0) {
   const [fretes, setFretes] = useState([])
   const [loading, setLoading] = useState(true)
   const [erro, setErro] = useState(null)
 
   useEffect(
     () =>
-      onSnapshot(
+      ouvirLista(
         collection(db, 'fretes'),
-        (snap) => {
-          const lista = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+        (lista) => {
           lista.sort((a, b) => (a.cliente || '').localeCompare(b.cliente || '', 'pt-BR'))
           setFretes(lista)
           setErro(null)
@@ -26,7 +26,7 @@ export function useFretes() {
           setLoading(false)
         }
       ),
-    []
+    [tentativa]
   )
 
   return { fretes, loading, erro }
