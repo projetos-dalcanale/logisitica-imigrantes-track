@@ -5,13 +5,15 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import ProcessoPrevia from './ProcessoPrevia'
 import { ExportIcon, ImportIcon } from './ui/icons'
 import Checkbox from './ui/Checkbox'
+import Referencia from './ui/Referencia'
 import { TOM_TEXTO } from './ProcessCard'
 import { agruparPorUrgencia, quandoRelativo } from '../lib/etapas'
 import { COLUNAS, linhaDaTabela, ordenarLinhas } from '../lib/tabela'
 
 // A tabela nunca passa da largura da tela: as colunas têm largura fixa, menos
 // Cliente e Próxima ação, que dividem o que sobra. Cada processo usa até duas
-// linhas; o que ainda não couber é cortado e aparece inteiro na dica.
+// linhas (três quando a referência desce para baixo de um nome comprido); o que
+// ainda não couber é cortado e aparece inteiro na dica.
 const LARGURA = {
   documento: 'w-[12rem]',
   conteiner: 'w-[9.5rem]',
@@ -145,7 +147,11 @@ function Linha({ proc, linha, now, selecionado, marcado, foco, previa, onOpen, o
       <td className={`${celula} font-medium text-ink`}>
         <span className="flex items-center gap-2">
           <Icon className="size-3.5 shrink-0 text-slate-500" strokeWidth={2.2} aria-label={linha.tipo === 'import' ? 'Importação' : 'Exportação'} />
-          <span className="line-clamp-2" title={linha.cliente || undefined}>{linha.cliente || <span className="font-normal text-slate-500">Sem nome</span>}</span>
+          {/* A referência fica ao lado do nome e desce quando não cabe: o nome nunca perde espaço para ela. */}
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="line-clamp-2" title={linha.cliente || undefined}>{linha.cliente || <span className="font-normal text-slate-500">Sem nome</span>}</span>
+            <Referencia proc={proc} className="max-w-full" />
+          </span>
         </span>
       </td>
       <td className={`${celula} text-slate-400 ${VISIBILIDADE.documento}`}><DuasLinhas cima={linha.documento} baixo={linha.armador} /></td>
