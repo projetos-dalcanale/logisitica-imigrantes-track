@@ -85,6 +85,26 @@ export const etapasDoContainer = (proc, ct) => {
   return { feitas: lista.filter((p) => p.feita(ct)).length, total: lista.length }
 }
 
+// PRÓXIMA ETAPA do processo: a primeira que falta em algum contêiner, com os
+// que ainda não a fizeram (na ordem da ficha) e a data mais cedo entre eles.
+export const proximaEtapa = (proc) => {
+  const cts = ordenarContainers(proc).map((ct, i) => ({ ct, nome: identificacaoUnidade(proc, ct) || `Contêiner ${i + 1}` }))
+  for (const p of passos(proc)) {
+    const faltam = cts.filter(({ ct }) => !p.feita(ct))
+    if (!faltam.length) continue
+    const datas = p.agendamento ? faltam.map(({ ct }) => dataValida(p.data(ct))).filter((t) => t !== null) : []
+    return {
+      id: p.id,
+      titulo: p.evento,
+      agendamento: p.agendamento,
+      data: datas.length ? Math.min(...datas) : null,
+      pendentes: faltam.map(({ ct, nome }) => ({ id: ct.id, nome })),
+      total: cts.length,
+    }
+  }
+  return null
+}
+
 const sufixoContainers = (pendentes, total) => (total > 1 && pendentes < total ? ` · falta ${pendentes} de ${total}` : '')
 
 // Pronto para arquivar: todas as etapas marcadas em todos os contêineres.

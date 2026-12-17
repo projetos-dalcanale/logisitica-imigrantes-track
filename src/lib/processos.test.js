@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  aplicarEtapa,
   referenciaDoCard,
   filtrarProcessos,
   formatarDataHora,
@@ -560,5 +561,25 @@ describe('referenciaDoCard', () => {
 
   it('importação não mostra referência', () => {
     expect(referenciaDoCard({ type: 'import', referencia: 'X' })).toBe('')
+  })
+})
+
+describe('marcar uma etapa em vários contêineres', () => {
+  const AGORA = '2026-12-17T15:00:00.000Z'
+
+  it('importação: marca só os escolhidos e guarda quando foi', () => {
+    const proc = { type: 'import', containers: ['a', 'b', 'c'].map((id) => ({ id, checklist: novoChecklistImport() })) }
+    const cts = aplicarEtapa(proc, 'ag_carga', ['a', 'c'], true, AGORA)
+    expect(cts.map((c) => c.checklist.ag_carga_check)).toEqual(['true', '', 'true'])
+    expect(cts[0].checklist.ag_carga_check_em).toBe(AGORA)
+    expect(cts[1]).toBe(proc.containers[1])
+    expect(proc.containers[0].checklist.ag_carga_check).toBe('')
+  })
+
+  it('exportação: marca e desfaz', () => {
+    const proc = { type: 'export', containers: [{ id: 'a', agVazioCheck: '' }] }
+    const marcados = aplicarEtapa(proc, 'agVazio', ['a'], true, AGORA)
+    expect(marcados[0]).toMatchObject({ agVazioCheck: 'true', agVazioCheckEm: AGORA })
+    expect(aplicarEtapa({ ...proc, containers: marcados }, 'agVazio', ['a'], false, AGORA)[0]).toMatchObject({ agVazioCheck: '', agVazioCheckEm: '' })
   })
 })

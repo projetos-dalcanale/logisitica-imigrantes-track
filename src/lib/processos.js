@@ -113,6 +113,16 @@ export const aplicarEtapasExport = (ct, steps, feito, agora = new Date().toISOSt
   return novo
 }
 
+// Contêineres do processo com UMA etapa (pelo id) marcada ou desmarcada nos
+// escolhidos, na importação ou na exportação. Os outros ficam como estão.
+export const aplicarEtapa = (proc, etapaId, ctIds, feito, agora = new Date().toISOString()) =>
+  (proc.containers || []).map((ct) => {
+    if (!ctIds.includes(ct.id)) return ct
+    if (proc.type === 'export') return aplicarEtapasExport(ct, exportSteps.filter((s) => s.id === etapaId), feito, agora)
+    const chave = chaveEtapa(importChecklistSteps.find((s) => s.id === etapaId))
+    return { ...ct, checklist: { ...fixarCargaEntregue(ct.checklist || {}), [chave]: String(feito), [`${chave}_em`]: feito ? agora : '' } }
+  })
+
 const pad = (n) => String(n).padStart(2, '0')
 
 // "2026-09-20T14:30" -> "20/09/2026 14:30"

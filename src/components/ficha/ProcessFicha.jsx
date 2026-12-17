@@ -21,6 +21,7 @@ import AgendamentosRows from './AgendamentosRows'
 import ContainerGroup from './ContainerGroup'
 import DetalhesGroup from './DetalhesGroup'
 import FichaIndice from './FichaIndice'
+import ProximaEtapa from './ProximaEtapa'
 import SecaoFicha from './SecaoFicha'
 import { SecoesContext, useSecoesEstado } from './secoes'
 import { plainRight } from './comum'
@@ -132,6 +133,8 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
                 <p className={`text-[15px] font-semibold ${draftAlertConfig[draftInfo.nivel].text}`}>{draftInfo.texto}</p>
               </motion.div>
             )}
+
+            {!archived && <ProximaEtapa key={proc.id} proc={proc} now={now} />}
           </div>
 
           <div className="mt-6 @3xl:grid @3xl:grid-cols-[10.5rem_minmax(0,1fr)] @3xl:gap-8">
@@ -144,11 +147,11 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
               {containers.length <= 1 && (
                 <SecaoFicha id="transporte" kind="transporte" titulo="Transporte" resumo={resumoTransporte}>
                   <Row label="Motorista"><AutoSaveInput type="text" placeholder="Nome" maxLength={150} value={proc.motorista} disabled={archived} onSave={saveProcField('motorista')} className={plainRight} /></Row>
-                  <Row label="Placa cavalo"><AutoSaveInput type="text" placeholder="ABC1D23" maxLength={20} value={proc.placaCavalo} disabled={archived} onSave={saveProcField('placaCavalo')} className={plainRight} /></Row>
-                  <Row label="Placa carreta"><AutoSaveInput type="text" placeholder="XYZ9K88" maxLength={20} value={proc.placaCarreta} disabled={archived} onSave={saveProcField('placaCarreta')} className={plainRight} /></Row>
+                  <Row label="Placa cavalo"><AutoSaveInput type="text" placeholder="Informar placa" maxLength={20} value={proc.placaCavalo} disabled={archived} onSave={saveProcField('placaCavalo')} className={plainRight} /></Row>
+                  <Row label="Placa carreta"><AutoSaveInput type="text" placeholder="Informar placa" maxLength={20} value={proc.placaCarreta} disabled={archived} onSave={saveProcField('placaCarreta')} className={plainRight} /></Row>
                   {/* Texto antigo de placas: aparece só enquanto cavalo e carreta estão vazios. */}
                   {temPlacasAntigas(proc) && (
-                    <Row label="Placas (antigo)"><AutoSaveInput type="text" placeholder="ABC1D23" maxLength={150} value={proc.placas} disabled={archived} onSave={saveProcField('placas')} className={plainRight} /></Row>
+                    <Row label="Placas (antigo)"><AutoSaveInput type="text" placeholder="Informar placa" maxLength={150} value={proc.placas} disabled={archived} onSave={saveProcField('placas')} className={plainRight} /></Row>
                   )}
                 </SecaoFicha>
               )}
