@@ -294,3 +294,26 @@ describe('atrasados por processo (Início)', () => {
     expect(atrasadosPorProcesso(itens)).toEqual([{ proc: p, t: 1, rotulo: 'Deadline Draft e Estufagem', numero: 'AAAA 1', mais: 0 }])
   })
 })
+
+describe('grupo "Falta documento"', () => {
+  const carregou = { ag_carga: em(-1), ag_carga_check: 'true', gerar_cte: 'true' }
+  const grupo = (p) => grupoUrgencia(p, NOW)
+
+  it('carregou e a próxima etapa é um documento: não é "sem data", falta documento', () => {
+    expect(grupo(imp([carregou]))).toBe('documento')
+    expect(grupo(imp([{ ...tudoFeito, encerrar_mdfe: '' }]))).toBe('documento')
+    expect(grupo(exp([{ numero: 'X', tara: '1', lacre: '2', agVazio: em(-2), agVazioCheck: 'true', estufagem: em(-1), estufagemCheck: 'true', cteCheck: 'true', ciotCheck: '' }]))).toBe('documento')
+  })
+  it('falta marcar data de carregar ou devolver: continua em "sem data marcada"', () => {
+    expect(grupo(imp([{}]))).toBe('semData')
+    expect(grupo(imp([{ ...tudoFeito, ag_vazio: '', ag_vazio_check: '' }]))).toBe('semData')
+  })
+  it('com data por vir ou atrasada, a data manda', () => {
+    expect(grupo(imp([{ ...carregou, ag_vazio: em(2) }]))).toBe('semana')
+    expect(grupo(imp([{ ...carregou, ag_vazio: em(-1, 8) }]))).toBe('atrasados')
+  })
+  it('a lista mostra o grupo antes dos sem data', () => {
+    const p = (id, c) => ({ ...imp([c]), id })
+    expect(agruparPorUrgencia([p('a', {}), p('b', carregou)], NOW).map((g) => g.label)).toEqual(['Falta documento', 'Sem data marcada'])
+  })
+})
