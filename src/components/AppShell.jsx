@@ -25,6 +25,7 @@ import { tituloDaAba } from '../lib/titulo'
 import Sidebar from './Sidebar'
 import BottomNav from './BottomNav'
 import FaixaAvisos from './FaixaAvisos'
+import NaoCarregou from './NaoCarregou'
 import AccountMenu, { Avatar } from './AccountMenu'
 import Button from './ui/Button'
 import { IconButton } from './ui/Tooltip'
@@ -97,9 +98,18 @@ export default function AppShell() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   // Arquivados só carregam quando a aba deles, a busca rápida ou um processo arquivado de uma pendência é aberto.
   const [arquivoDaPendencia, setArquivoDaPendencia] = useState(false)
-  const { processes, loading, loadingArquivo } = useProcesses(user.uid, activeTab === 'archive' || paletteOpen || arquivoDaPendencia)
-  const { fretes, loading: loadingFretes, erro: erroFretes } = useFretes()
-  const { pendencias, loading: loadingPendencias, erro: erroPendencias } = usePendencias()
+  const [tentativa, setTentativa] = useState(0) // "Tentar de novo" quando as listas não carregam
+  const { processes, loading, loadingArquivo, erro: erroProcessos, erroArquivo } = useProcesses(user.uid, activeTab === 'archive' || paletteOpen || arquivoDaPendencia, tentativa)
+  const { fretes, loading: loadingFretes, erro: erroFretes } = useFretes(tentativa)
+  const { pendencias, loading: loadingPendencias, erro: erroPendencias } = usePendencias(tentativa)
+  // Lista que não carregou: avisa em vez de dizer que está vazia (a falta de
+  // acesso a fretes e pendências tem o próprio aviso, dentro da tela).
+  const falha = {
+    fretes: erroFretes !== 'permission-denied' && !fretes.length && erroFretes && { oQue: 'a tabela de fretes', erro: erroFretes },
+    pendencias: erroPendencias !== 'permission-denied' && !pendencias.length && erroPendencias && { oQue: 'as pendências', erro: erroPendencias },
+    archive: erroArquivo && { oQue: 'seus processos arquivados', erro: erroArquivo },
+  }
+  const naoCarregou = activeTab in falha ? falha[activeTab] : erroProcessos && { oQue: 'seus processos', erro: erroProcessos }
   // Etiqueta do processo montada agora (com a referência atual), para a lista e o Início.
   const pendenciasVisiveis = useMemo(() => comRotulosAtuais(pendencias, processes), [pendencias, processes])
   // Quem é dono do processo grava a etiqueta atual nas pendências ligadas a ele,
@@ -203,13 +213,13 @@ export default function AppShell() {
     abrirProcessoRef.current = abrirProcesso
   })
   useEffect(() => {
-    if (!pedido || loading) return
+    if (!pedido || loading || erroProcessos) return
     let vale = true
     abrirProcessoRef.current(pedido).finally(() => vale && setPedido(null))
     return () => {
       vale = false
     }
-  }, [pedido, loading])
+  }, [pedido, loading, erroProcessos])
   const irParaRota = useCallback((rota) => {
     definirAba(rota.aba)
     setOpenId(null)
@@ -358,7 +368,9 @@ export default function AppShell() {
                 exit={{ opacity: 0, transition: { duration: 0.08 } }}
                 transition={{ duration: 0.2, ease: 'easeOut' }}
               >
-                {activeTab === 'inicio' ? (
+                {naoCarregou ? (
+                  <NaoCarregou {...naoCarregou} onTentar={() => setTentativa((n) => n + 1)} />
+                ) : activeTab === 'inicio' ? (
                   <Inicio processes={processes} loading={loading} onOpen={setOpenId} onIr={setActiveTab} pendencias={pendenciasVisiveis} onEditarPendencia={setPendenciaOpen} onAbrirProcesso={abrirProcesso} />
                 ) : activeTab === 'status' ? (
                   <Suspense fallback={null}>
