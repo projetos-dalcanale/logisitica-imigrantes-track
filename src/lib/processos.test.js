@@ -283,6 +283,14 @@ describe('filtro e busca de processos', () => {
     expect(filtrarProcessos(lista, 'import', 'cmau 713').map((p) => p.id)).toEqual(['a'])
     expect(filtrarProcessos(lista, 'export', '13565').map((p) => p.id)).toEqual(['c'])
   })
+
+  it('acha sem pontuação, sem acento e copiando o documento do cartão', () => {
+    expect(filtrarProcessos(lista, 'import', 'CMAU7131964').map((p) => p.id)).toEqual(['a'])
+    expect(filtrarProcessos(lista, 'import', 'quimica').map((p) => p.id)).toEqual(['b'])
+    expect(filtrarProcessos(lista, 'export', 'Booking 13565591').map((p) => p.id)).toEqual(['c'])
+    const di = { id: 'e', type: 'import', status: 'active', createdAt: '2026-09-01', documentoTipo: 'DI', documentoNumero: '26/0041237-5' }
+    expect(filtrarProcessos([di], 'import', 'DI 26/0041237-5').map((p) => p.id)).toEqual(['e'])
+  })
 })
 
 describe('retirada do vazio x Deadline Draft', () => {

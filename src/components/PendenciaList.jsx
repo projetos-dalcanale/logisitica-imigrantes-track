@@ -6,6 +6,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { CircleAlert, GripVertical, Link2, Plus, X } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
+import { combina } from '../lib/busca'
 import { mensagemDeErro } from '../lib/mensagens'
 import { agendaPendencias, blocosPorDia, diaLocal, quandoDia, reordenarDia, validarPendencia } from '../lib/pendencias'
 import { criarPendencia, salvarOrdem } from '../lib/pendenciasDb'
@@ -169,7 +170,7 @@ function Linha({ item, atrasada, now, onEditar, onAbrirProcesso, alca, innerRef,
 // no topo; clicar no título abre a edição; a caixa marca como feita.
 export default function PendenciaList({ pendencias, loading, erro, onEditar, onAbrirProcesso, searchRef }) {
   const [busca, setBusca] = useState('')
-  const termo = busca.toLowerCase().trim()
+  const termo = busca.trim()
   // Relógio da tela: com a aba aberta na virada do dia, os grupos (Hoje, Amanhã,
   // Atrasadas) e o dia do campo rápido mudam sozinhos.
   const [now, setNow] = useState(() => Date.now())
@@ -209,7 +210,7 @@ export default function PendenciaList({ pendencias, loading, erro, onEditar, onA
     )
   }
 
-  const visiveis = termo ? pendencias.filter((x) => `${x.titulo} ${x.processoRotulo || ''}`.toLowerCase().includes(termo)) : pendencias
+  const visiveis = pendencias.filter((x) => combina([x.titulo, x.processoRotulo], busca))
   const agenda = agendaPendencias(visiveis, now)
   const total = GRUPOS.reduce((n, g) => n + agenda[g.id].length, 0)
 
