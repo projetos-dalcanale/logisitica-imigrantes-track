@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agendaDoDia, agruparPorUrgencia, atrasadosPorProcesso, compromissos, contagemEtapas, etapasDoContainer, etapasProcesso, grupoUrgencia, ordenarContainers, primeiroAgendamento, proximaAcao, proximaEtapa, proximoPrazo, quandoRelativo } from './etapas'
+import { agendaDoDia, agruparPorUrgencia, atrasadosPorProcesso, carregamentoNoCard, compromissos, contagemEtapas, etapasDoContainer, etapasProcesso, grupoUrgencia, ordenarContainers, primeiroAgendamento, proximaAcao, proximaEtapa, proximoPrazo, quandoRelativo } from './etapas'
 import { novoChecklistImport } from './processos'
 
 // Sexta-feira, 2 out 2026, 10:00 (horário local).
@@ -315,5 +315,22 @@ describe('grupo "Falta documento"', () => {
   it('a lista mostra o grupo antes dos sem data', () => {
     const p = (id, c) => ({ ...imp([c]), id })
     expect(agruparPorUrgencia([p('a', {}), p('b', carregou)], NOW).map((g) => g.label)).toEqual(['Falta documento', 'Sem data marcada'])
+  })
+})
+
+describe('data de carregamento no cartão', () => {
+  it('não repete a data quando a próxima ação já é esse carregamento', () => {
+    expect(carregamentoNoCard(imp([{ ag_carga: em(0) }]))).toBeNull()
+    expect(carregamentoNoCard(imp([{ ag_carga: em(-1), ag_carga_check: 'true' }, { ag_carga: em(0) }]))).toBeNull()
+  })
+  it('já carregado: mostra a data mais antiga, que a próxima ação não diz', () => {
+    expect(carregamentoNoCard(imp([{ ag_carga: em(-1), ag_carga_check: 'true' }, { ag_carga: em(-2), ag_carga_check: 'true' }]))).toBe(em(-2))
+  })
+  it('um contêiner carregado e outro sem data: a próxima ação é agendar, então a data fica', () => {
+    expect(carregamentoNoCard(imp([{ ag_carga: em(-1), ag_carga_check: 'true' }, {}]))).toBe(em(-1))
+  })
+  it('exportação e importação sem data: nada', () => {
+    expect(carregamentoNoCard(exp([{ agVazio: em(1) }]))).toBeNull()
+    expect(carregamentoNoCard(imp([{}]))).toBeNull()
   })
 })
