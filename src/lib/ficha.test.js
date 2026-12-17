@@ -17,7 +17,7 @@ describe('seções da ficha', () => {
   it('com 2 contêineres, transporte e agendamentos vão para dentro de cada um', () => {
     const secoes = secoesDaFicha(imp(2))
     expect(secoes.map((s) => s.id)).toEqual(['detalhes', 'observacoes', 'conteiner-c1', 'conteiner-c2'])
-    expect(secoes.filter((s) => s.kind === 'conteiner').map((s) => s.label)).toEqual(['Contêiner 1', 'Contêiner 2'])
+    expect(secoes.filter((s) => s.kind === 'conteiner').map((s) => s.label)).toEqual(['MSCU 123.456-6', 'Contêiner 2'])
   })
 
   it('exportação não tem agendamentos no processo', () => {
@@ -68,6 +68,6 @@ describe('ordem dos contêineres na ficha', () => {
     proc.containers[1].checklist.ag_carga = '2026-10-03T10:00'
     const secoes = secoesDaFicha(proc)
     expect(secoes.map((s) => s.id)).toEqual(['detalhes', 'observacoes', 'conteiner-c2', 'conteiner-c1'])
-    expect(secoes.filter((s) => s.kind === 'conteiner').map((s) => s.label)).toEqual(['Contêiner 1', 'Contêiner 2'])
+    expect(secoes.filter((s) => s.kind === 'conteiner').map((s) => s.label)).toEqual(['Contêiner 1', 'MSCU 123.456-6'])
   })
 })

@@ -1,6 +1,6 @@
-import { addDoc, collection, deleteDoc, doc, updateDoc } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, getDoc, updateDoc } from 'firebase/firestore'
 import { db } from './banco'
-import { aplicarEtapasExport, fixarCargaEntregue, novoChecklistImport } from './processos'
+import { aplicarEtapa, aplicarEtapasExport, fixarCargaEntregue, novoChecklistImport } from './processos'
 import { trackSave } from './saveStatus'
 
 // Gravações no Firestore relacionadas aos processos.
@@ -50,6 +50,16 @@ export const marcarEtapasExport = (proc, ctId, steps, feito) =>
   atualizarProcesso(proc.id, {
     containers: proc.containers.map((c) => (c.id === ctId ? aplicarEtapasExport(c, steps, feito) : c)),
   })
+
+// Próxima etapa da ficha: marca em um ou vários contêineres numa gravação só.
+export const marcarEtapa = (proc, etapaId, ctIds) => atualizarProcesso(proc.id, { containers: aplicarEtapa(proc, etapaId, ctIds, true) })
+
+// "Desfazer": parte do processo como está agora (a ficha pode já ter fechado
+// ou mudado), para não apagar o que foi alterado depois.
+export const desmarcarEtapa = async (procId, etapaId, ctIds) => {
+  const atual = await getDoc(processRef(procId))
+  if (atual.exists()) await atualizarProcesso(procId, { containers: aplicarEtapa(atual.data(), etapaId, ctIds, false) })
+}
 
 export const adicionarContainer = (proc) =>
   atualizarProcesso(proc.id, {

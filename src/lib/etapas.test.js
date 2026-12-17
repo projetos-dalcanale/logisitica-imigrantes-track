@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agendaDoDia, agruparPorUrgencia, compromissos, contagemEtapas, etapasDoContainer, etapasProcesso, grupoUrgencia, ordenarContainers, primeiroAgendamento, proximaAcao, proximoPrazo, quandoRelativo } from './etapas'
+import { agendaDoDia, agruparPorUrgencia, compromissos, contagemEtapas, etapasDoContainer, etapasProcesso, grupoUrgencia, ordenarContainers, primeiroAgendamento, proximaAcao, proximaEtapa, proximoPrazo, quandoRelativo } from './etapas'
 import { novoChecklistImport } from './processos'
 
 // Sexta-feira, 2 out 2026, 10:00 (horário local).
@@ -246,5 +246,28 @@ describe('contagemEtapas (a mesma conta no cartão, na tabela e na ficha)', () =
   })
   it('sem contêiner não há etapas', () => {
     expect(contagemEtapas(imp([]))).toEqual({ feitas: 0, total: 0 })
+  })
+})
+
+describe('próxima etapa (no alto da ficha)', () => {
+  const ct = (id, checklist = {}) => ({ id, numero: id.toUpperCase(), checklist: { ...novoChecklistImport(), ...checklist } })
+
+  it('é a primeira etapa que falta em algum contêiner, com quem ainda não fez', () => {
+    const proc = { type: 'import', containers: [ct('a', { ag_carga_check: 'true' }), ct('b', { ag_carga: '2026-12-20T09:00' }), ct('c', { ag_carga: '2026-12-18T09:00' })] }
+    expect(proximaEtapa(proc)).toEqual({
+      id: 'ag_carga', titulo: 'Carregamento', data: new Date('2026-12-18T09:00').getTime(), agendamento: true, total: 3,
+      pendentes: [{ id: 'c', nome: 'C' }, { id: 'b', nome: 'B' }],
+    })
+  })
+
+  it('documento não tem data; contêiner sem número ganha a posição', () => {
+    const proc = { type: 'import', containers: [{ ...ct('a', { ag_carga_check: 'true' }), numero: '' }] }
+    expect(proximaEtapa(proc)).toMatchObject({ id: 'gerar_cte', titulo: 'Gerar CTe', data: null, agendamento: false, pendentes: [{ id: 'a', nome: 'Contêiner 1' }] })
+  })
+
+  it('não há próxima etapa com tudo feito ou sem contêiner', () => {
+    expect(proximaEtapa({ type: 'import', containers: [] })).toBeNull()
+    const feito = Object.fromEntries(['agVazio', 'estufagem', 'cte', 'ciot', 'mdfe', 'agCheio', 'encerrarMdfe'].map((k) => [`${k}Check`, 'true']))
+    expect(proximaEtapa({ type: 'export', containers: [{ id: 'x', ...feito }] })).toBeNull()
   })
 })
