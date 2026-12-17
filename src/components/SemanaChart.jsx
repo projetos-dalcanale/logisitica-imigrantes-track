@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { compromissosPorDia } from '../lib/semana'
 import Compromisso from './Compromisso'
+import ListaCurta from './ui/ListaCurta'
 
 const ALTURA_MAX = 88 // px da barra do dia mais cheio
 const MAX_ITENS = 4
@@ -63,10 +64,9 @@ export default function SemanaChart({ processes, now, onOpen }) {
           <p className="px-4 pb-1 pt-2.5 text-[13px] font-medium text-slate-400">{dia.hoje ? 'Hoje' : dia.rotulo} · {plural(dia.total)}</p>
           {dia.itens.length ? (
             <div className="divide-y divide-slate-700/80">
-              {dia.itens.slice(0, MAX_ITENS).map((item, i) => (
-                <Compromisso key={`${item.proc.id}-${item.rotulo}-${item.numero}-${i}`} item={item} onOpen={onOpen} now={now} />
-              ))}
-              {dia.itens.length > MAX_ITENS && <p className="px-4 py-2 text-[13px] text-slate-500">e mais {dia.itens.length - MAX_ITENS}</p>}
+              <ListaCurta key={dia.inicio} itens={dia.itens} max={MAX_ITENS}>
+                {(item, i) => <Compromisso key={`${item.proc.id}-${item.rotulo}-${item.numero}-${i}`} item={item} onOpen={onOpen} now={now} />}
+              </ListaCurta>
             </div>
           ) : (
             <p className="px-4 pb-4 pt-1 text-[14px] text-slate-500">Nada agendado para este dia.</p>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agendaDoDia, agruparPorUrgencia, compromissos, contagemEtapas, etapasDoContainer, etapasProcesso, grupoUrgencia, ordenarContainers, primeiroAgendamento, proximaAcao, proximaEtapa, proximoPrazo, quandoRelativo } from './etapas'
+import { agendaDoDia, agruparPorUrgencia, atrasadosPorProcesso, compromissos, contagemEtapas, etapasDoContainer, etapasProcesso, grupoUrgencia, ordenarContainers, primeiroAgendamento, proximaAcao, proximaEtapa, proximoPrazo, quandoRelativo } from './etapas'
 import { novoChecklistImport } from './processos'
 
 // Sexta-feira, 2 out 2026, 10:00 (horário local).
@@ -269,5 +269,28 @@ describe('próxima etapa (no alto da ficha)', () => {
     expect(proximaEtapa({ type: 'import', containers: [] })).toBeNull()
     const feito = Object.fromEntries(['agVazio', 'estufagem', 'cte', 'ciot', 'mdfe', 'agCheio', 'encerrarMdfe'].map((k) => [`${k}Check`, 'true']))
     expect(proximaEtapa({ type: 'export', containers: [{ id: 'x', ...feito }] })).toBeNull()
+  })
+})
+
+describe('atrasados por processo (Início)', () => {
+  const now = new Date('2026-12-17T12:00:00').getTime()
+  const ct = (id, numero, data) => ({ id, numero, checklist: { ag_carga: data } })
+  const proc = (id, containers) => ({ id, type: 'import', status: 'active', importador: id, containers })
+  const atrasados = (...procs) => atrasadosPorProcesso(agendaDoDia(procs, now).atrasados)
+
+  it('um processo com vários contêineres atrasados é uma linha só, com o horário mais antigo', () => {
+    const linhas = atrasados(
+      proc('p1', [ct('a', 'AAAA 1', '2026-12-16T15:00'), ct('b', 'BBBB 2', '2026-12-15T08:00'), ct('c', 'CCCC 3', '2026-12-16T09:00')]),
+      proc('p2', [ct('d', 'DDDD 4', '2026-12-16T07:00')])
+    )
+    expect(linhas.map((l) => [l.proc.id, l.numero, l.mais])).toEqual([['p1', 'BBBB 2', 2], ['p2', 'DDDD 4', 0]])
+    expect(linhas[0].t).toBe(new Date('2026-12-15T08:00').getTime())
+    expect(linhas[0].rotulo).toBe('Carregamento')
+  })
+
+  it('compromissos diferentes do mesmo contêiner: junta os nomes, sem contar o contêiner duas vezes', () => {
+    const p = { id: 'x', type: 'export', status: 'active', exportador: 'X', containers: [{ id: 'a', numero: 'AAAA 1', deadlineDraft: '2026-12-15T10:00', estufagem: '2026-12-16T10:00' }] }
+    const itens = [{ proc: p, t: 1, rotulo: 'Deadline Draft', numero: 'AAAA 1' }, { proc: p, t: 2, rotulo: 'Estufagem', numero: 'AAAA 1' }]
+    expect(atrasadosPorProcesso(itens)).toEqual([{ proc: p, t: 1, rotulo: 'Deadline Draft e Estufagem', numero: 'AAAA 1', mais: 0 }])
   })
 })

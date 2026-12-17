@@ -217,6 +217,23 @@ export const agendaDoDia = (processes, now = Date.now()) => {
   return { atrasados: atrasados.sort(porHora), hoje: deHoje.sort(porHora), amanha: deAmanha.sort(porHora) }
 }
 
+// Atrasados do Início: uma linha por processo, com o horário mais antigo, os
+// compromissos que passaram e quantos contêineres além do primeiro. Recebe os
+// itens já em ordem de horário.
+export const atrasadosPorProcesso = (itens) => {
+  const porProcesso = new Map()
+  for (const item of itens) {
+    const l = porProcesso.get(item.proc.id)
+    if (l) l.push(item)
+    else porProcesso.set(item.proc.id, [item])
+  }
+  return [...porProcesso.values()].map((lista) => {
+    const { proc, t } = lista[0]
+    const numeros = [...new Set(lista.map((i) => i.numero).filter(Boolean))]
+    return { proc, t, rotulo: [...new Set(lista.map((i) => i.rotulo))].join(' e '), numero: numeros[0] || '', mais: Math.max(0, numeros.length - 1) }
+  })
+}
+
 // Próximo prazo do processo: o horário do compromisso pendente mais cedo
 // (um atrasado também conta). null se não há nenhum compromisso pendente.
 export const proximoPrazo = (proc) => {
