@@ -151,9 +151,13 @@ export const GRUPOS = [
   { id: 'hoje', label: 'Hoje', tom: 'warn' },
   { id: 'semana', label: 'Próximos 7 dias', tom: 'neutral' },
   { id: 'adiante', label: 'Mais adiante', tom: 'neutral' },
+  { id: 'documento', label: 'Falta documento', tom: 'neutral' },
   { id: 'semData', label: 'Sem data marcada', tom: 'neutral' },
   { id: 'prontos', label: 'Prontos para arquivar', tom: 'success' },
 ]
+
+// CTe, CIOT e MDFE: etapas que não têm data, só o "feito".
+const DOCUMENTOS = new Set(['gerar_cte', 'gerar_ciot', 'gerar_mdfe', 'encerrar_mdfe'])
 
 export const grupoUrgencia = (proc, now = Date.now()) => {
   if (processoConcluido(proc)) return 'prontos'
@@ -161,7 +165,8 @@ export const grupoUrgencia = (proc, now = Date.now()) => {
   if (evs.some((e) => e.pendente && e.t < now)) return 'atrasados'
   const hoje = inicioDoDia(now)
   const proxima = evs.map((e) => e.t).filter((t) => t >= hoje).sort((a, b) => a - b)[0]
-  if (proxima === undefined) return 'semData'
+  // Sem data por vir: ou falta marcar uma, ou só falta um documento.
+  if (proxima === undefined) return DOCUMENTOS.has(proximaEtapa(proc)?.id) ? 'documento' : 'semData'
   const dias = Math.round((inicioDoDia(proxima) - hoje) / DIA_MS)
   return dias === 0 ? 'hoje' : dias <= 7 ? 'semana' : 'adiante'
 }
