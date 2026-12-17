@@ -105,6 +105,16 @@ export const proximaEtapa = (proc) => {
   return null
 }
 
+// Data de carregamento para o cartão (importação): a mais antiga entre os
+// contêineres. null quando a próxima ação já diz a data do carregamento, para
+// não repetir e sobrar espaço para o nome do motorista.
+export const carregamentoNoCard = (proc) => {
+  if (proc.type !== 'import') return null
+  const proxima = proximaEtapa(proc)
+  if (proxima?.id === 'ag_carga' && proxima.data !== null) return null
+  return (proc.containers || []).map((c) => c.checklist?.ag_carga).filter(Boolean).sort()[0] || null
+}
+
 const sufixoContainers = (pendentes, total) => (total > 1 && pendentes < total ? ` · falta ${pendentes} de ${total}` : '')
 
 // Pronto para arquivar: todas as etapas marcadas em todos os contêineres.

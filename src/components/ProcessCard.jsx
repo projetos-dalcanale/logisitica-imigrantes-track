@@ -10,7 +10,7 @@ import {
   formatarPlacas,
   transportePorContainer,
 } from '../lib/processos'
-import { contagemEtapas, etapasProcesso, processoConcluido, proximaAcao } from '../lib/etapas'
+import { carregamentoNoCard, contagemEtapas, etapasProcesso, processoConcluido, proximaAcao } from '../lib/etapas'
 import Referencia from './ui/Referencia'
 import Tooltip from './ui/Tooltip'
 
@@ -63,9 +63,9 @@ function EtapasBar({ etapas, done }) {
 }
 
 // `encolhe`: quem perde espaço primeiro quando falta (o nome, antes da placa).
-function Meta({ icon: Icon, children, muted, inteiro, encolhe = '' }) {
+function Meta({ icon: Icon, children, muted, encolhe = '' }) {
   return (
-    <span className={`inline-flex ${inteiro ? 'shrink-0' : `min-w-0 ${encolhe}`} items-center gap-1.5 ${muted ? 'text-slate-500' : 'text-slate-400'}`}>
+    <span className={`inline-flex min-w-0 ${encolhe} items-center gap-1.5 ${muted ? 'text-slate-500' : 'text-slate-400'}`}>
       <Icon className="size-3.5 shrink-0 opacity-80" strokeWidth={2} />
       <span className="truncate">{children}</span>
     </span>
@@ -81,8 +81,7 @@ export default function ProcessCard({ proc, now, onOpen, onAbrirNota, dragHandle
   const doc = isImport ? (proc.documentoTipo ? `${proc.documentoTipo} ${proc.documentoNumero || ''}` : proc.documento) : proc.booking && `Booking ${proc.booking}`
   const numeros = containers.map((c) => c.numero).filter(Boolean)
   const draftInfo = getDraftDeadlineInfo(proc, now)
-  const agCarga = isImport ? containers.map((c) => c.checklist?.ag_carga).filter(Boolean).sort()[0] : null
-  const agCargaTexto = formatarDataHoraCurta(agCarga)
+  const agCargaTexto = formatarDataHoraCurta(carregamentoNoCard(proc))
   const done = processoConcluido(proc)
   const etapas = etapasProcesso(proc)
   const contagem = contagemEtapas(proc)
@@ -162,7 +161,7 @@ export default function ProcessCard({ proc, now, onOpen, onAbrirNota, dragHandle
             )}
           </div>
           <p className="mt-0.5 truncate text-[14px] text-slate-400">
-            {[proc.armador || 'Sem armador', doc].filter(Boolean).join('  ·  ')}
+            {[proc.armador || 'Sem armador', doc, agCargaTexto && `Carreg. ${agCargaTexto}`].filter(Boolean).join('  ·  ')}
           </p>
         </div>
         <div className="shrink-0 pt-0.5">{status}</div>
@@ -175,7 +174,6 @@ export default function ProcessCard({ proc, now, onOpen, onAbrirNota, dragHandle
             <Meta icon={Truck} muted={!placas.length}>{resumo(placas, 'Sem placas', 'placas')}</Meta>
           </span>
         </Tooltip>
-        {agCargaTexto && <Meta icon={CalendarCheck} inteiro>Carreg. {agCargaTexto}</Meta>}
         {ehCargaSolta(proc) ? (
           <span className="ml-auto inline-flex min-w-0 shrink-[9999] items-center gap-1.5 text-slate-400" title={identificacaoUnidade(proc)}>
             <Package className="size-3.5 shrink-0 opacity-80" strokeWidth={2} />
