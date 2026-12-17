@@ -92,6 +92,10 @@ test.describe('lista em tabela', () => {
     await page.goForward()
     await expect(page.getByRole('heading', { level: 1, name: 'Importações' })).toBeVisible()
     await expect(page.getByRole('radio', { name: 'Tabela' })).toHaveAttribute('aria-checked', 'true')
+
+    // Exportação mostra a referência junto do cliente.
+    await irPara(page, 'Exportações')
+    await expect(linhas.filter({ hasText: 'Exportadora Teste' })).toContainText('FAT 26151')
   })
 })
 
