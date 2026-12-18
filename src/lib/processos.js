@@ -291,6 +291,22 @@ const placasDe = (origem) => ({
 })
 const temPlacas = (p) => Boolean(p.cavalo || p.carreta || p.antigas)
 
+// VEÍCULO: carreta (cavalo + carreta, o padrão) ou truck (uma placa só, gravada
+// em placaCavalo). Carga solta sempre vai de truck; nos outros processos a
+// equipe marca "Truck" (ex.: contêiner de 20'). Fica em `veiculo`: '' ou
+// 'truck', no processo ou, com 2+ contêineres, em cada contêiner (quem não
+// marcou usa o do processo). A placa da carreta continua guardada, só some.
+export const VEICULOS = [
+  { value: '', label: 'Carreta' },
+  { value: 'truck', label: 'Truck' },
+]
+export const ehTruck = (proc, ct) => {
+  if (ehCargaSolta(proc)) return true
+  const multi = (proc?.containers || []).length > 1
+  const v = multi ? (ct?.veiculo ?? proc?.veiculo) : (proc?.veiculo ?? ct?.veiculo)
+  return v === 'truck'
+}
+
 export const temPlacasAntigas = (origem) => {
   const p = placasDe(origem)
   return Boolean(p.antigas) && !p.cavalo && !p.carreta
@@ -307,7 +323,10 @@ export const transportePorContainer = (proc) => {
   const monta = (ct) => {
     const doProcesso = placasDe(proc)
     const doContainer = placasDe(ct)
-    const p = multi ? (temPlacas(doContainer) ? doContainer : doProcesso) : temPlacas(doProcesso) ? doProcesso : doContainer
+    const escolhida = multi ? (temPlacas(doContainer) ? doContainer : doProcesso) : temPlacas(doProcesso) ? doProcesso : doContainer
+    const truck = ehTruck(proc, ct)
+    // De truck, a placa da carreta (se sobrou de antes) não conta.
+    const p = truck ? { ...escolhida, carreta: '' } : escolhida
     return {
       ctId: ct.id,
       numero: ct.numero || '',
@@ -316,6 +335,7 @@ export const transportePorContainer = (proc) => {
       placaCavalo: p.cavalo,
       placaCarreta: p.carreta,
       placasAntigas: p.antigas,
+      truck,
     }
   }
   return cts.length ? cts.map(monta) : [monta({})]
@@ -333,12 +353,14 @@ export const sugestaoDePlaca = (proc, ct, campo) => {
   return doProcesso.cavalo || (temPlacasAntigas(proc) ? doProcesso.antigas : '')
 }
 
-// Linhas "rótulo / valor" das placas para a ficha em PDF: cavalo e carreta, ou
-// "Placas" quando só existe o texto antigo.
+// Linhas "rótulo / valor" das placas para a ficha em PDF: cavalo e carreta,
+// "Placa truck" quando é truck, ou "Placas" quando só existe o texto antigo.
 export const linhasDePlacas = (t) =>
   !t.placaCavalo && !t.placaCarreta && t.placasAntigas
     ? [['Placas', t.placasAntigas]]
-    : [['Placa cavalo', t.placaCavalo || ''], ['Placa carreta', t.placaCarreta || '']]
+    : t.truck
+      ? [['Placa truck', t.placaCavalo || '']]
+      : [['Placa cavalo', t.placaCavalo || ''], ['Placa carreta', t.placaCarreta || '']]
 
 // TERMINAL DE DEVOLUÇÃO DO VAZIO (importação), mesma regra de motorista e
 // placas: com um contêiner só vale o do processo; com mais de um, cada

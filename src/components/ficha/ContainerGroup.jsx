@@ -3,9 +3,11 @@ import { motion } from 'motion/react'
 import { useToast } from '../../contexts/ToastContext'
 import { useDialog } from '../../contexts/DialogContext'
 import {
+  VEICULOS,
   chaveEtapa,
   draftAlertConfig,
   ehCargaSolta,
+  ehTruck,
   formatarDataHora,
   getDraftDeadlineInfo,
   mascaraNumeroContainer,
@@ -28,6 +30,7 @@ import AutoSaveInput from '../AutoSaveInput'
 import RegistrySelect from '../RegistrySelect'
 import Checkbox from '../ui/Checkbox'
 import DateTimeField from '../ui/DateTimeField'
+import Segmented from '../ui/Segmented'
 import { Row } from '../ui/List'
 import { Timeline, TimelineItem } from '../ui/Timeline'
 import AgendamentosRows from './AgendamentosRows'
@@ -150,12 +153,17 @@ export default function ContainerGroup({ proc, ct, index, processes, disabled, m
             <Row label="Motorista">
               <AutoSaveInput type="text" placeholder={proc.motorista || 'Nome'} maxLength={150} value={ct.motorista} disabled={disabled} onSave={save('motorista')} className={plainRight} />
             </Row>
-            <Row label="Placa cavalo">
+            <Row label="Veículo">
+              <Segmented size="sm" className="w-48" options={VEICULOS} value={ehTruck(proc, ct) ? 'truck' : ''} disabled={disabled} onChange={save('veiculo')} />
+            </Row>
+            <Row label={ehTruck(proc, ct) ? 'Placa truck' : 'Placa cavalo'}>
               <AutoSaveInput type="text" placeholder={sugestaoDePlaca(proc, ct, 'cavalo') || 'Informar placa'} maxLength={20} value={ct.placaCavalo} disabled={disabled} onSave={save('placaCavalo')} className={plainRight} />
             </Row>
-            <Row label="Placa carreta">
-              <AutoSaveInput type="text" placeholder={sugestaoDePlaca(proc, ct, 'carreta') || 'Informar placa'} maxLength={20} value={ct.placaCarreta} disabled={disabled} onSave={save('placaCarreta')} className={plainRight} />
-            </Row>
+            {!ehTruck(proc, ct) && (
+              <Row label="Placa carreta">
+                <AutoSaveInput type="text" placeholder={sugestaoDePlaca(proc, ct, 'carreta') || 'Informar placa'} maxLength={20} value={ct.placaCarreta} disabled={disabled} onSave={save('placaCarreta')} className={plainRight} />
+              </Row>
+            )}
             {/* Texto antigo de placas: aparece só enquanto cavalo e carreta do contêiner estão vazios. */}
             {temPlacasAntigas(ct) && (
               <Row label="Placas (antigo)">
