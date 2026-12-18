@@ -5,7 +5,7 @@ import { ExportIcon, ImportIcon } from './ui/icons'
 import { useToast } from '../contexts/ToastContext'
 import { useDialog } from '../contexts/DialogContext'
 import { criarProcesso, novoContainer, numeroContainerDuplicado } from '../lib/processActions'
-import { DESTINOS, DOC_TIPOS, MODALIDADES, mascaraNumeroContainer, validarNumeroContainer } from '../lib/processos'
+import { DESTINOS, DOC_TIPOS, MODALIDADES, VEICULOS, mascaraNumeroContainer, validarNumeroContainer } from '../lib/processos'
 import RegistrySelect from './RegistrySelect'
 import Modal, { SheetHeader } from './ui/Modal'
 import Button from './ui/Button'
@@ -16,14 +16,14 @@ import { novoProcessoMudou } from '../lib/rascunho'
 import { useFecharComAviso } from '../hooks/useFecharComAviso'
 
 const EMPTY = {
-  armador: '', motorista: '', placaCavalo: '', placaCarreta: '', observacoes: '',
+  armador: '', motorista: '', veiculo: '', placaCavalo: '', placaCarreta: '', observacoes: '',
   importador: '', documentoTipo: '', documentoNumero: '', termCarga: '', termVazio: '', finalizacaoVazio: 'devolucao',
   modalidade: 'conteiner', carga: '',
   exportador: '', referencia: '', booking: '', navio: '',
 }
 
 let unidadeSeq = 0
-const novaUnidade = () => ({ key: ++unidadeSeq, numero: '', tipo: '', motorista: '', placaCavalo: '', placaCarreta: '' })
+const novaUnidade = () => ({ key: ++unidadeSeq, numero: '', tipo: '', motorista: '', veiculo: '', placaCavalo: '', placaCarreta: '' })
 
 // NOVO PROCESSO: folha no estilo iOS (Cancelar · título · Criar) com o
 // formulário em listas agrupadas. Contêineres são opcionais.
@@ -41,6 +41,8 @@ export default function NewProcessSheet({ uid, processes, tipoInicial = 'import'
   // Carga solta só existe na importação: uma carga descrita em texto, sem contêiner.
   const solta = isImport && form.modalidade === 'solta'
   const multi = !solta && unidades.length > 1 // com 2+ contêineres, motorista e placas vão em cada um
+  // Truck: uma placa só (em placaCavalo). Carga solta vai sempre de truck.
+  const truck = solta || form.veiculo === 'truck'
 
   const set = (field) => (value) => setForm((f) => ({ ...f, [field]: value }))
   const text = (field, placeholder, extra = {}) => (
@@ -70,8 +72,9 @@ export default function NewProcessSheet({ uid, processes, tipoInicial = 'import'
       createdAt: new Date().toISOString(),
       armador: form.armador,
       motorista: form.motorista,
+      ...(!solta && !multi && form.veiculo && { veiculo: form.veiculo }),
       placaCavalo: form.placaCavalo.trim(),
-      placaCarreta: form.placaCarreta.trim(),
+      placaCarreta: truck ? '' : form.placaCarreta.trim(),
       observacoes: form.observacoes,
       ...(isImport
         ? {
@@ -92,7 +95,12 @@ export default function NewProcessSheet({ uid, processes, tipoInicial = 'import'
         ? [novoContainer(type, `c_${Date.now()}_0`, '', '')]
         : unidades.map((u, i) => ({
             ...novoContainer(type, `c_${Date.now()}_${i}`, u.numero.trim(), u.tipo.trim()),
-            ...(multi && { motorista: u.motorista.trim(), placaCavalo: u.placaCavalo.trim(), placaCarreta: u.placaCarreta.trim() }),
+            ...(multi && {
+              motorista: u.motorista.trim(),
+              ...(u.veiculo && { veiculo: u.veiculo }),
+              placaCavalo: u.placaCavalo.trim(),
+              placaCarreta: u.veiculo === 'truck' ? '' : u.placaCarreta.trim(),
+            }),
           })),
     }
 
@@ -180,8 +188,19 @@ export default function NewProcessSheet({ uid, processes, tipoInicial = 'import'
                 {!multi && (
                   <>
                     <Row label="Motorista" htmlFor="np-motorista">{text('motorista', 'Nome')}</Row>
-                    <Row label="Placa cavalo" htmlFor="np-placaCavalo">{text('placaCavalo', 'ABC1D23', { maxLength: 20 })}</Row>
-                    <Row label="Placa carreta" htmlFor="np-placaCarreta">{text('placaCarreta', 'XYZ9K88', { maxLength: 20 })}</Row>
+                    {!solta && (
+                      <Row label="Veículo">
+                        <Segmented size="sm" className="w-48" options={VEICULOS} value={form.veiculo} onChange={set('veiculo')} />
+                      </Row>
+                    )}
+                    {truck ? (
+                      <Row label="Placa truck" htmlFor="np-placaCavalo">{text('placaCavalo', 'ABC1D23', { maxLength: 20 })}</Row>
+                    ) : (
+                      <>
+                        <Row label="Placa cavalo" htmlFor="np-placaCavalo">{text('placaCavalo', 'ABC1D23', { maxLength: 20 })}</Row>
+                        <Row label="Placa carreta" htmlFor="np-placaCarreta">{text('placaCarreta', 'XYZ9K88', { maxLength: 20 })}</Row>
+                      </>
+                    )}
                   </>
                 )}
                 {isImport && (
@@ -256,23 +275,39 @@ export default function NewProcessSheet({ uid, processes, tipoInicial = 'import'
                           aria-label={`Motorista do contêiner ${i + 1}`}
                           className="field-plain min-w-0 flex-1 text-[14px]"
                         />
-                        <Truck className="size-4 shrink-0 text-slate-500" strokeWidth={2} />
+                        {/* Truck: uma placa só (ex.: contêiner de 20'). */}
+                        <button
+                          type="button"
+                          aria-pressed={u.veiculo === 'truck'}
+                          aria-label={`Contêiner ${i + 1} vai de truck (uma placa só)`}
+                          title="Truck: uma placa só"
+                          onClick={() => setUnidade(u.key, 'veiculo', u.veiculo === 'truck' ? '' : 'truck')}
+                          className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-[13px] font-medium transition-colors ${u.veiculo === 'truck' ? 'bg-slate-500/20 text-ink' : 'text-slate-500 hover:bg-slate-500/10 hover:text-ink'}`}
+                        >
+                          <Truck className="size-4" strokeWidth={2} />
+                          Truck
+                        </button>
                         <input
                           value={u.placaCavalo}
                           onChange={(e) => setUnidade(u.key, 'placaCavalo', e.target.value)}
                           maxLength={20}
-                          placeholder="Cavalo"
-                          aria-label={`Placa cavalo do contêiner ${i + 1}`}
+                          placeholder={u.veiculo === 'truck' ? 'Placa' : 'Cavalo'}
+                          aria-label={u.veiculo === 'truck' ? `Placa do truck do contêiner ${i + 1}` : `Placa cavalo do contêiner ${i + 1}`}
                           className="field-plain w-24 shrink-0 text-[14px]"
                         />
-                        <input
-                          value={u.placaCarreta}
-                          onChange={(e) => setUnidade(u.key, 'placaCarreta', e.target.value)}
-                          maxLength={20}
-                          placeholder="Carreta"
-                          aria-label={`Placa carreta do contêiner ${i + 1}`}
-                          className="field-plain w-24 shrink-0 text-[14px]"
-                        />
+                        {/* Sem a carreta, um espaço do mesmo tamanho mantém as colunas alinhadas. */}
+                        {u.veiculo === 'truck' ? (
+                          <span className="w-24 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <input
+                            value={u.placaCarreta}
+                            onChange={(e) => setUnidade(u.key, 'placaCarreta', e.target.value)}
+                            maxLength={20}
+                            placeholder="Carreta"
+                            aria-label={`Placa carreta do contêiner ${i + 1}`}
+                            className="field-plain w-24 shrink-0 text-[14px]"
+                          />
+                        )}
                       </div>
                     )}
                   </motion.div>

@@ -27,6 +27,7 @@ import {
   linhasDePlacas,
   temPlacasAntigas,
   sugestaoDePlaca,
+  ehTruck,
   exportSteps,
   etapaExportFeita,
   aplicarEtapasExport,
@@ -337,7 +338,7 @@ describe('motorista e placas por contêiner', () => {
   it('com um contêiner, usa o motorista do processo', () => {
     const proc = { motorista: 'João', placas: 'ABC1D23', containers: [{ id: 'c1', numero: 'CSQU 305.438-3' }] }
     expect(transportePorContainer(proc)).toEqual([
-      { ctId: 'c1', numero: 'CSQU 305.438-3', motorista: 'João', placas: 'ABC1D23', placaCavalo: '', placaCarreta: '', placasAntigas: 'ABC1D23' },
+      { ctId: 'c1', numero: 'CSQU 305.438-3', motorista: 'João', placas: 'ABC1D23', placaCavalo: '', placaCarreta: '', placasAntigas: 'ABC1D23', truck: false },
     ])
   })
 
@@ -509,6 +510,34 @@ describe('placa cavalo e placa carreta', () => {
     expect(linhasDePlacas({ placaCavalo: 'ABC1D23', placaCarreta: '', placasAntigas: '' })).toEqual([['Placa cavalo', 'ABC1D23'], ['Placa carreta', '']])
     expect(linhasDePlacas({ placaCavalo: '', placaCarreta: '', placasAntigas: 'ABC1D23' })).toEqual([['Placas', 'ABC1D23']])
     expect(linhasDePlacas({ placaCavalo: '', placaCarreta: '', placasAntigas: '' })).toEqual([['Placa cavalo', ''], ['Placa carreta', '']])
+  })
+
+  it('truck: uma placa só; carga solta é sempre truck', () => {
+    const solta = { type: 'import', modalidade: 'solta', placaCavalo: 'ABC1D23', placaCarreta: 'XYZ9K88', containers: [{ id: 'c1' }] }
+    expect(ehTruck(solta, solta.containers[0])).toBe(true)
+    const t = transportePorContainer(solta)[0]
+    expect([t.truck, t.placas, t.placaCarreta]).toEqual([true, 'ABC1D23', ''])
+    expect(linhasDePlacas(t)).toEqual([['Placa truck', 'ABC1D23']])
+
+    const vinte = { type: 'import', veiculo: 'truck', placaCavalo: 'ABC1D23', placaCarreta: 'XYZ9K88', containers: [{ id: 'c1' }] }
+    expect(transportePorContainer(vinte)[0].placas).toBe('ABC1D23')
+    // Voltando para carreta, a placa da carreta guardada aparece de novo.
+    expect(transportePorContainer({ ...vinte, veiculo: '' })[0].placas).toBe('ABC1D23 / XYZ9K88')
+  })
+
+  it('truck com vários contêineres: cada um marca o seu, quem não marcou usa o do processo', () => {
+    const p = {
+      type: 'export',
+      veiculo: 'truck',
+      containers: [
+        { id: 'a', placaCavalo: 'AAA1A11', placaCarreta: 'BBB2B22' },
+        { id: 'b', veiculo: '', placaCavalo: 'CCC3C33', placaCarreta: 'DDD4D44' },
+      ],
+    }
+    expect(transportePorContainer(p).map((t) => [t.truck, t.placas])).toEqual([
+      [true, 'AAA1A11'],
+      [false, 'CCC3C33 / DDD4D44'],
+    ])
   })
 
   it('a busca encontra a placa nova do processo e a do contêiner', () => {

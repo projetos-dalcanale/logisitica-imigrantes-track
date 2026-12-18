@@ -115,7 +115,7 @@ export const nomeDoPdf = (proc) => {
 // O que falta no transporte aparece como "A definir"; no arquivado não há mais o que definir.
 const linhasDeTransporte = (proc, t) => {
   const vago = proc.status === 'archived' ? '' : A_DEFINIR
-  return [['Motorista', t.motorista || vago], ...linhasDePlacas(t).map(([rotulo, valor]) => [rotulo, valor || (rotulo === 'Placa cavalo' ? vago : '')])]
+  return [['Motorista', t.motorista || vago], ...linhasDePlacas(t).map(([rotulo, valor]) => [rotulo, valor || (rotulo === 'Placa cavalo' || rotulo === 'Placa truck' ? vago : '')])]
 }
 
 export const montarHtmlProcesso = (proc, agora = new Date()) => {
