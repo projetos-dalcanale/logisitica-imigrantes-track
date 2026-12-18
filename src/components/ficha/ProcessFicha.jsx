@@ -4,7 +4,7 @@ import { Archive, ArchiveRestore, CirclePlus, FileText, Mail, Maximize2 } from '
 import { ExportIcon, ImportIcon } from '../ui/icons'
 import { useToast } from '../../contexts/ToastContext'
 import { useDialog } from '../../contexts/DialogContext'
-import { draftAlertConfig, ehCargaSolta, formatarDataHoraCurta, formatarPlacas, getDraftDeadlineInfo, temPlacasAntigas, transportePorContainer } from '../../lib/processos'
+import { VEICULOS, draftAlertConfig, ehCargaSolta, formatarDataHoraCurta, formatarPlacas, getDraftDeadlineInfo, temPlacasAntigas, transportePorContainer } from '../../lib/processos'
 import { contagemEtapas, ordenarContainers } from '../../lib/etapas'
 import { adicionarContainer, atualizarProcesso, excluirProcesso } from '../../lib/processActions'
 import { exportarProcessoPDF } from '../../lib/exportar'
@@ -16,6 +16,7 @@ import NotaModal from '../NotaModal'
 import { DraftIcon } from '../ProcessCard'
 import Button from '../ui/Button'
 import DeleteButton from '../ui/DeleteButton'
+import Segmented from '../ui/Segmented'
 import { Group, Row } from '../ui/List'
 import AgendamentosRows from './AgendamentosRows'
 import ContainerGroup from './ContainerGroup'
@@ -147,8 +148,18 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
               {containers.length <= 1 && (
                 <SecaoFicha id="transporte" kind="transporte" titulo="Transporte" resumo={resumoTransporte}>
                   <Row label="Motorista"><AutoSaveInput type="text" placeholder="Nome" maxLength={150} value={proc.motorista} disabled={archived} onSave={saveProcField('motorista')} className={plainRight} /></Row>
-                  <Row label="Placa cavalo"><AutoSaveInput type="text" placeholder="Informar placa" maxLength={20} value={proc.placaCavalo} disabled={archived} onSave={saveProcField('placaCavalo')} className={plainRight} /></Row>
-                  <Row label="Placa carreta"><AutoSaveInput type="text" placeholder="Informar placa" maxLength={20} value={proc.placaCarreta} disabled={archived} onSave={saveProcField('placaCarreta')} className={plainRight} /></Row>
+                  {/* Carga solta vai sempre de truck; nos outros, a equipe escolhe (ex.: 20' de truck). */}
+                  {!ehCargaSolta(proc) && (
+                    <Row label="Veículo"><Segmented size="sm" className="w-48" options={VEICULOS} value={proc.veiculo || ''} disabled={archived} onChange={saveProcField('veiculo')} /></Row>
+                  )}
+                  {transporte.truck ? (
+                    <Row label="Placa truck"><AutoSaveInput type="text" placeholder="Informar placa" maxLength={20} value={proc.placaCavalo} disabled={archived} onSave={saveProcField('placaCavalo')} className={plainRight} /></Row>
+                  ) : (
+                    <>
+                      <Row label="Placa cavalo"><AutoSaveInput type="text" placeholder="Informar placa" maxLength={20} value={proc.placaCavalo} disabled={archived} onSave={saveProcField('placaCavalo')} className={plainRight} /></Row>
+                      <Row label="Placa carreta"><AutoSaveInput type="text" placeholder="Informar placa" maxLength={20} value={proc.placaCarreta} disabled={archived} onSave={saveProcField('placaCarreta')} className={plainRight} /></Row>
+                    </>
+                  )}
                   {/* Texto antigo de placas: aparece só enquanto cavalo e carreta estão vazios. */}
                   {temPlacasAntigas(proc) && (
                     <Row label="Placas (antigo)"><AutoSaveInput type="text" placeholder="Informar placa" maxLength={150} value={proc.placas} disabled={archived} onSave={saveProcField('placas')} className={plainRight} /></Row>
