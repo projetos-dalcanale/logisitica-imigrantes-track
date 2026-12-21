@@ -7,6 +7,6 @@
     "node": "24.x"
   },
   "dependencies": {
-    "firebase-admin": "14.6.0"
+    "firebase-admin": "14.7.0"
   }
 }
