@@ -8,9 +8,10 @@ import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { combina } from '../lib/busca'
 import { mensagemDeErro } from '../lib/mensagens'
-import { agendaPendencias, blocosPorDia, diaLocal, quandoDia, reordenarDia, validarPendencia } from '../lib/pendencias'
+import { agendaPendencias, blocosPorDia, destacada, diaLocal, quandoDia, reordenarDia, validarPendencia } from '../lib/pendencias'
 import { criarPendencia, salvarOrdem } from '../lib/pendenciasDb'
 import { useConcluirPendencia } from '../hooks/useConcluirPendencia'
+import { BORDA_DESTAQUE, BotaoDestacar, IconeDestaque } from './DestaquePendencia'
 import Button from './ui/Button'
 import Checkbox from './ui/Checkbox'
 import DateField from './ui/DateField'
@@ -69,6 +70,8 @@ function AdicaoRapida({ now }) {
   }
   // null = "hoje", que acompanha a virada do dia com a aba aberta; só um dia escolhido fica fixo.
   const [diaEscolhido, setDiaEscolhido] = useState(null)
+  // Desliga depois de cada cadastro: destacar é escolha de cada pendência.
+  const [destaque, setDestaque] = useState(false)
   const hoje = diaLocal(now)
   const dia = diaEscolhido ?? hoje
   const campoRef = useRef(null)
@@ -86,12 +89,17 @@ function AdicaoRapida({ now }) {
     // O campo esvazia antes de gravar: um segundo Enter já não acha texto e não
     // cria a mesma pendência de novo, e dá para ir escrevendo a próxima.
     setTitulo('')
+    setDestaque(false)
     campoRef.current?.focus()
     try {
-      await criarPendencia({ titulo, data }, user.email)
+      await criarPendencia({ titulo, data, destaque }, user.email)
     } catch (err) {
       console.error('Erro ao criar pendência:', err)
-      setTitulo((atual) => atual || titulo) // devolve o texto para tentar de novo
+      // Devolve o texto e o destaque para tentar de novo.
+      if (!tituloRef.current) {
+        setTitulo(titulo)
+        setDestaque(destaque)
+      }
       showToast(mensagemDeErro('criar a pendência', err), 'error')
     }
   }
@@ -113,6 +121,7 @@ function AdicaoRapida({ now }) {
       <div className="w-44">
         <DateField label="Dia da pendência" value={dia} onChange={(d) => setDiaEscolhido(d !== hoje ? d : null)} />
       </div>
+      <BotaoDestacar ligado={destaque} onChange={setDestaque} />
       <Button type="submit" icon={Plus}>Adicionar</Button>
     </form>
   )
@@ -127,11 +136,12 @@ function LinhaArrastavel(props) {
 
 function Linha({ item, atrasada, now, onEditar, onAbrirProcesso, alca, innerRef, style, arrastando }) {
   const concluir = useConcluirPendencia()
+  const destaque = destacada(item)
   return (
     <div
       ref={innerRef}
       style={style}
-      className={`group relative flex items-center gap-3 px-4 py-2.5 ${arrastando ? 'rounded-xl bg-navy-800 shadow-float' : ''}`}
+      className={`group relative flex items-center gap-3 py-2.5 ${destaque ? BORDA_DESTAQUE : 'px-4'} ${arrastando ? 'rounded-xl bg-navy-800 shadow-float' : ''}`}
     >
       {/* A alça fica na margem da esquerda: com ou sem ela, as linhas ficam alinhadas. */}
       {alca && (
@@ -147,6 +157,7 @@ function Linha({ item, atrasada, now, onEditar, onAbrirProcesso, alca, innerRef,
         </Tooltip>
       )}
       <Checkbox id={`pend-${item.id}`} tone="success" checked={!!item.feito} label={`Marcar “${item.titulo}” como feita`} onChange={(feito) => concluir(item, feito)} />
+      {destaque && <IconeDestaque />}
       <button type="button" onClick={() => onEditar(item.id)} className="min-w-0 flex-1 text-left">
         <span className={`block truncate text-[15px] font-medium ${item.feito ? 'text-slate-500 line-through' : 'text-ink'}`}>{item.titulo}</span>
         <span className={`block text-[13px] ${atrasada ? 'font-medium text-red-500' : 'text-slate-500'}`}>{quandoDia(item.data, now)}</span>

@@ -56,6 +56,10 @@ export const validarPendencia = ({ titulo, data }) => {
   return null
 }
 
+// Destaque laranja: só enquanto a pendência está aberta (feita, a borda some; ao
+// desfazer, volta).
+export const destacada = (item) => !!item.destaque && !item.feito
+
 // Posição escolhida pela equipe dentro do dia (arrastando). Quem nunca foi
 // arrastada (ou mudou de dia) não tem posição e vai para o fim, por criação.
 const posicao = (x) => (Number.isFinite(x.ordem) ? x.ordem : Infinity)
