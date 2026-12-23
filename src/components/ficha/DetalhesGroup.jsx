@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { DESTINOS, DOC_TIPOS, atualizacaoDosDetalhes, ehCargaSolta } from '../../lib/processos'
+import { DESTINOS, DOC_TIPOS, atualizacaoDosDetalhes, ehCargaSolta, formatarDataHora } from '../../lib/processos'
 import { atualizarProcesso } from '../../lib/processActions'
+import { solicitacaoMaerskFeita } from '../../lib/maersk'
+import { useSolicitacaoMaersk } from '../../hooks/useSolicitacaoMaersk'
 import RegistrySelect from '../RegistrySelect'
 import Segmented from '../ui/Segmented'
 import { Row } from '../ui/List'
@@ -11,6 +13,7 @@ import { plainRight, valor } from './comum'
 export default function DetalhesGroup({ proc, archived }) {
   const isImport = proc.type === 'import'
   const solta = ehCargaSolta(proc)
+  const marcarMaersk = useSolicitacaoMaersk()
   // Com 2+ contêineres cada um pode ter o seu terminal de devolução; o do processo vira o padrão.
   const rotuloVazio = (proc.containers || []).length > 1 ? 'Vazio (padrão)' : 'Vazio'
   const [editando, setEditando] = useState(false)
@@ -81,6 +84,16 @@ export default function DetalhesGroup({ proc, archived }) {
             <Row label="Referência">{valor(proc.referencia)}</Row>
             <Row label="Navio">{valor(proc.navio)}</Row>
             <Row label="Armador">{valor(proc.armador)}</Row>
+            {solicitacaoMaerskFeita(proc) && (
+              <Row label="Solicitação Maersk">
+                <span className="flex flex-wrap items-center justify-end gap-x-3">
+                  <span className="font-medium text-emerald-500">Feita em {formatarDataHora(proc.solicitacaoMaerskEm)}</span>
+                  {!archived && (
+                    <button type="button" onClick={() => marcarMaersk(proc, false)} className="text-[13px] font-medium text-slate-400 hover:text-ink">Desmarcar</button>
+                  )}
+                </span>
+              </Row>
+            )}
           </>
         )}
       </SecaoFicha>

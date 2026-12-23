@@ -7,8 +7,10 @@ import { ExportIcon, ImportIcon } from './ui/icons'
 import Checkbox from './ui/Checkbox'
 import Referencia from './ui/Referencia'
 import { TOM_TEXTO } from './ProcessCard'
+import { FAIXA_MAERSK } from './LembreteMaersk'
 import { agruparPorUrgencia, quandoRelativo } from '../lib/etapas'
 import { COLUNAS, linhaDaTabela, ordenarLinhas } from '../lib/tabela'
+import { TEXTO_MAERSK, faltaSolicitarMaersk } from '../lib/maersk'
 
 // A tabela nunca passa da largura da tela: as colunas têm largura fixa, menos
 // Cliente e Próxima ação, que dividem o que sobra. Cada processo usa até duas
@@ -158,7 +160,10 @@ function Linha({ proc, linha, now, selecionado, marcado, foco, previa, onOpen, o
       <td className={`${celula} text-slate-400 ${VISIBILIDADE.conteiner}`} title={linha.conteiner || undefined}>{linha.conteiner ? <span className="line-clamp-2 font-mono text-[12px]">{linha.conteiner}</span> : vazio}</td>
       <td className={`${celula} text-slate-400 ${VISIBILIDADE.transporte}`}><DuasLinhas cima={linha.motorista} baixo={linha.placa} /></td>
       <td className={`${celula} whitespace-nowrap`}><Etapas feitas={linha.etapasFeitas} total={linha.etapasTotal} /></td>
-      <td className={`${celula} font-medium ${TOM_TEXTO[linha.acao.tom]}`} title={linha.acao.texto}><span className="line-clamp-2">{linha.acao.texto}</span></td>
+      <td className={`${celula} font-medium ${TOM_TEXTO[linha.acao.tom]}`} title={linha.acao.texto}>
+        {faltaSolicitarMaersk(proc) && <span className={`mb-1 block w-fit rounded-lg px-2 py-0.5 text-[12px] font-semibold ${FAIXA_MAERSK}`} title={TEXTO_MAERSK}>Solicitar na Maersk</span>}
+        <span className="line-clamp-2">{linha.acao.texto}</span>
+      </td>
       <td className={`${celula} whitespace-nowrap tabular-nums ${atrasado ? 'font-medium text-red-500' : 'text-slate-400'}`}>
         {linha.prazo !== null ? quandoRelativo(linha.prazo, now) : vazio}
       </td>
