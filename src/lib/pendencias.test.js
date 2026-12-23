@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agendaPendencias, blocosPorDia, comRotulosAtuais, rotulosParaGravar, diaLocal, novaPendencia, opcoesDeProcesso, quandoDia, reordenarDia, rotuloDoVinculo, rotuloProcesso, validarPendencia, vinculoEscolhido } from './pendencias'
+import { agendaPendencias, blocosPorDia, comRotulosAtuais, destacada, rotulosParaGravar, diaLocal, novaPendencia, opcoesDeProcesso, quandoDia, reordenarDia, rotuloDoVinculo, rotuloProcesso, validarPendencia, vinculoEscolhido } from './pendencias'
 
 // Quinta-feira, 22 out 2026, 10:00 (horário local).
 const NOW = new Date(2026, 9, 22, 10, 0).getTime()
@@ -44,6 +44,15 @@ describe('validação', () => {
     for (const data of ['', '22/10/2026', '2026-13-40', '2026-02-30', undefined]) {
       expect(validarPendencia({ titulo: 'Ligar para o terminal', data })).toEqual(expect.any(String))
     }
+  })
+})
+
+describe('destaque', () => {
+  it('vale só enquanto a pendência está aberta; as antigas, sem o campo, não têm', () => {
+    expect(destacada(p('2026-10-22', { destaque: true }))).toBe(true)
+    expect(destacada(p('2026-10-22', { destaque: true, feito: true }))).toBe(false)
+    expect(destacada(p('2026-10-22', { destaque: false }))).toBe(false)
+    expect(destacada(p('2026-10-22'))).toBe(false)
   })
 })
 

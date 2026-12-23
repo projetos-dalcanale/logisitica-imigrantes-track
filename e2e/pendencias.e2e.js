@@ -47,6 +47,42 @@ test('aparece no Início, na coluna de pendências, e se conclui por lá', async
   await expect(hoje.getByText(titulo)).toHaveCount(0)
 })
 
+test('destaque laranja: aparece em outra tela na hora, some ao concluir, volta ao desfazer e se desliga na edição', async ({ page, browser }) => {
+  const titulo = `Pendência destacada ${Date.now()}`
+  await entrar(page)
+  await irParaPendencias(page)
+  const contexto = await browser.newContext()
+  const outra = await contexto.newPage()
+  await entrar(outra)
+
+  const destacar = page.getByRole('button', { name: 'Destacar' })
+  await destacar.click()
+  await criar(page, titulo)
+  await expect(destacar).toHaveAttribute('aria-pressed', 'false') // não vale para a próxima
+
+  const icone = page.locator('div.group', { hasText: titulo }).getByRole('img', { name: 'Destacada' })
+  const naOutra = outra.locator('#pend-hoje .divide-y > div', { hasText: titulo })
+  const iconeOutra = naOutra.getByRole('img', { name: 'Destacada' })
+  await expect(icone).toBeVisible()
+  await expect(iconeOutra).toBeVisible()
+
+  await caixa(page, titulo).click()
+  await expect(icone).toHaveCount(0)
+  await page.getByRole('button', { name: 'Desfazer' }).click()
+  await expect(icone).toBeVisible()
+
+  await page.getByText(titulo).click()
+  const janela = page.getByRole('dialog')
+  await janela.getByRole('button', { name: 'Destacar' }).click()
+  await janela.getByRole('button', { name: 'Salvar' }).click()
+  await expect(icone).toHaveCount(0)
+  await expect(naOutra).toBeVisible()
+  await expect(iconeOutra).toHaveCount(0)
+  await contexto.close()
+
+  await caixa(page, titulo).click() // deixa nada aberto
+})
+
 test('edita título e dia, e exclui com confirmação', async ({ page }) => {
   const titulo = `Pendência original ${Date.now()}`
   const novo = `Pendência editada ${Date.now()}`
