@@ -5,19 +5,20 @@ import { trackSave } from './saveStatus'
 // PENDÊNCIAS (coleção "pendencias", compartilhada com a equipe): gravações no
 // Firestore. As regras puras (agrupar, validar, rótulos) estão em pendencias.js.
 // Cada documento: { titulo, data (AAAA-MM-DD), feito, feitoEm, feitoPor,
-// processoId, processoRotulo, ordem (posição no dia, opcional), createdAt,
+// processoId, processoRotulo, destaque (borda laranja, opcional), ordem (posição no dia, opcional), createdAt,
 // updatedAt, updatedBy }.
 
 const pendenciasRef = collection(db, 'pendencias')
 
 const agora = () => new Date().toISOString()
 
-// Só os campos que a pessoa edita (título, dia e vínculo com o processo).
-const camposEditaveis = ({ titulo, data, processoId = null, processoRotulo = null }) => ({
+// Só os campos que a pessoa edita (título, dia, vínculo com o processo e destaque).
+const camposEditaveis = ({ titulo, data, processoId = null, processoRotulo = null, destaque = false }) => ({
   titulo: titulo.trim(),
   data,
   processoId,
   processoRotulo,
+  destaque,
 })
 
 export const criarPendencia = (dados, email) => {

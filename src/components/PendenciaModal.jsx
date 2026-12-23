@@ -5,6 +5,7 @@ import { useToast } from '../contexts/ToastContext'
 import { mensagemDeErro } from '../lib/mensagens'
 import { opcoesDeProcesso, rotuloDoVinculo, validarPendencia, vinculoEscolhido } from '../lib/pendencias'
 import { atualizarPendencia, excluirPendencia } from '../lib/pendenciasDb'
+import { BotaoDestacar } from './DestaquePendencia'
 import Modal, { SheetHeader } from './ui/Modal'
 import Button from './ui/Button'
 import Combobox from './ui/Combobox'
@@ -16,6 +17,7 @@ function PendenciaForm({ pendencia, processes, onClose, onDelete }) {
   const showToast = useToast()
   const [titulo, setTitulo] = useState(pendencia.titulo || '')
   const [data, setData] = useState(pendencia.data || '')
+  const [destaque, setDestaque] = useState(!!pendencia.destaque)
   const opcoes = useMemo(() => opcoesDeProcesso(processes), [processes])
   // null = o campo não foi mexido: o vínculo segue pelo id do processo (o texto
   // gravado só aparece se ele não está mais na lista).
@@ -36,7 +38,7 @@ function PendenciaForm({ pendencia, processes, onClose, onDelete }) {
     const vinculo = vinculoEscolhido(pendencia, opcoes, escolha)
     setSaving(true)
     try {
-      await atualizarPendencia(pendencia.id, { titulo, data, ...vinculo }, user.email, pendencia.data)
+      await atualizarPendencia(pendencia.id, { titulo, data, destaque, ...vinculo }, user.email, pendencia.data)
       onClose()
     } catch (err) {
       console.error('Erro ao salvar pendência:', err)
@@ -63,6 +65,9 @@ function PendenciaForm({ pendencia, processes, onClose, onDelete }) {
           <Row label="Processo">
             <Combobox variant="plain" value={rotulo} options={rotulos} onChange={setEscolha} placeholder="Nenhum" searchPlaceholder="Buscar processo..." />
           </Row>
+          <Row label="Destaque">
+            <BotaoDestacar ligado={destaque} onChange={setDestaque} />
+          </Row>
         </Group>
         <Group>
           <button type="button" onClick={onDelete} className="flex min-h-11 w-full items-center justify-center px-4 text-[15px] text-red-500 transition-colors hover:bg-red-500/5">
@@ -74,7 +79,7 @@ function PendenciaForm({ pendencia, processes, onClose, onDelete }) {
   )
 }
 
-// EDIÇÃO DE UMA PENDÊNCIA: título, dia e processo vinculado (opcional). A criação é pelo campo rápido da aba.
+// EDIÇÃO DE UMA PENDÊNCIA: título, dia, processo vinculado (opcional) e destaque. A criação é pelo campo rápido da aba.
 export default function PendenciaModal({ pendencia, processes, onClose }) {
   const { confirm } = useDialog()
   const showToast = useToast()
