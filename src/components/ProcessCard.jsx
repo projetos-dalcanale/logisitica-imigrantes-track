@@ -11,6 +11,8 @@ import {
   transportePorContainer,
 } from '../lib/processos'
 import { carregamentoNoCard, contagemEtapas, etapasProcesso, processoConcluido, proximaAcao } from '../lib/etapas'
+import { faltaSolicitarMaersk } from '../lib/maersk'
+import { FaixaMaersk } from './LembreteMaersk'
 import Referencia from './ui/Referencia'
 import Tooltip from './ui/Tooltip'
 
@@ -83,6 +85,7 @@ export default function ProcessCard({ proc, now, onOpen, onAbrirNota, dragHandle
   const draftInfo = getDraftDeadlineInfo(proc, now)
   const agCargaTexto = formatarDataHoraCurta(carregamentoNoCard(proc))
   const done = processoConcluido(proc)
+  const maersk = faltaSolicitarMaersk(proc)
   const etapas = etapasProcesso(proc)
   const contagem = contagemEtapas(proc)
   const acao = proximaAcao(proc, now)
@@ -122,7 +125,7 @@ export default function ProcessCard({ proc, now, onOpen, onAbrirNota, dragHandle
       aria-current={selecionado ? 'true' : undefined}
       onClick={() => onOpen(proc.id)}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen(proc.id))}
-      className={`card group relative h-full cursor-pointer px-5 py-4 outline-none transition-[box-shadow,transform] duration-200 hover:shadow-lift focus-visible:shadow-[0_0_0_3px_rgb(var(--blue-500)/0.35)] active:scale-[0.995] ${dragging ? 'shadow-float' : ''} ${selecionado ? 'ring-2 ring-slate-400' : ''}`}
+      className={`card group relative h-full cursor-pointer px-5 py-4 outline-none transition-[box-shadow,transform] duration-200 hover:shadow-lift focus-visible:shadow-[0_0_0_3px_rgb(var(--blue-500)/0.35)] active:scale-[0.995] ${dragging ? 'shadow-float' : ''} ${selecionado ? 'ring-2 ring-slate-400' : maersk ? 'ring-2 ring-yellow-500' : ''}`}
     >
       {dragHandle && (
         <Tooltip label="Arrastar para reordenar">
@@ -135,6 +138,8 @@ export default function ProcessCard({ proc, now, onOpen, onAbrirNota, dragHandle
           </div>
         </Tooltip>
       )}
+
+      {maersk && <FaixaMaersk className="-mx-5 -mt-4 mb-3 rounded-t-card" />}
 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
