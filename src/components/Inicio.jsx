@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react'
 import { agendaDoDia, atrasadosPorProcesso } from '../lib/etapas'
 import { agendaPendencias, quandoDia } from '../lib/pendencias'
 import Compromisso from './Compromisso'
+import { QuadroMaersk } from './LembreteMaersk'
 import PendenciaCompromisso from './PendenciaCompromisso'
 import SemanaChart from './SemanaChart'
 import FaixaNumeros from './ui/FaixaNumeros'
@@ -69,6 +70,8 @@ export default function Inicio({ processes, loading, onOpen, onIr, pendencias = 
 
   return (
     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+      <QuadroMaersk processes={ativos} now={now} onOpen={onOpen} />
+
       <FaixaNumeros
         itens={[
           { id: 'importacoes', label: 'Importações em andamento', value: ativos.filter((p) => p.type === 'import').length, onClick: () => onIr('import') },

@@ -14,6 +14,7 @@ import { LIMITE_NOTA } from '../../lib/nota'
 import AutoSaveInput from '../AutoSaveInput'
 import NotaModal from '../NotaModal'
 import { DraftIcon } from '../ProcessCard'
+import { LembreteMaerskFicha } from '../LembreteMaersk'
 import Button from '../ui/Button'
 import DeleteButton from '../ui/DeleteButton'
 import Segmented from '../ui/Segmented'
@@ -134,6 +135,8 @@ export default function ProcessFicha({ proc, processes, onClose, onEnviarStatus 
                 <p className={`text-[15px] font-semibold ${draftAlertConfig[draftInfo.nivel].text}`}>{draftInfo.texto}</p>
               </motion.div>
             )}
+
+            <LembreteMaerskFicha proc={proc} />
 
             {!archived && <ProximaEtapa key={proc.id} proc={proc} now={now} />}
           </div>
